@@ -23,6 +23,7 @@
 
   const drawBtn = $('draw');
   const autoBtn = $('auto');
+  const selfStopBtn = $('self-stop');
   const undoBtn = $('undo');
   const resetBtn = $('reset');
   const backBtn = $('back-setup');
@@ -40,12 +41,15 @@
     pool: [],
     drawn: [],
     busy: false,
+    spinning: false,
+    selfStop: false,
     auto: false,
     autoTimer: 0,
     runId: 0,
   };
 
   let hintTimer = 0;
+  let stopRequested = false;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -93,7 +97,10 @@
   function saveSettings() {
     try {
       const { start, width } = readSettings();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ start, width, theme: state.theme }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ start, width, theme: state.theme, selfStop: state.selfStop }),
+      );
     } catch {
       /* 保存できない環境では何もしない */
     }
@@ -119,6 +126,8 @@
     state.end = end;
     state.drawn = [];
     state.busy = false;
+    state.spinning = false;
+    stopRequested = false;
     state.runId += 1;
     fillPool();
     setAuto(false);
@@ -162,10 +171,19 @@
     clearTimeout(hintTimer);
     hintTimer = 0;
     countLabel.textContent = `${state.drawn.length} / ${state.end - state.start + 1} 個`;
-    drawBtn.disabled = state.busy || !state.pool.length;
+
+    const canStop = state.spinning && state.selfStop;
+    drawBtn.textContent = canStop ? 'ストップ' : '数字を出す';
+    drawBtn.classList.toggle('is-stop', canStop);
+    drawBtn.disabled = canStop ? false : state.busy || !state.pool.length;
     undoBtn.disabled = state.busy || !state.drawn.length;
     autoBtn.disabled = !state.pool.length;
-    stageHint.textContent = state.pool.length ? `残り ${state.pool.length} 個` : '全部の数字が出ました！';
+    selfStopBtn.disabled = state.busy || !state.pool.length;
+
+    if (!state.pool.length) stageHint.textContent = '全部の数字が出ました！';
+    else if (canStop) stageHint.textContent = 'もう一度押すと止まります';
+    else if (state.selfStop) stageHint.textContent = `残り ${state.pool.length} 個 ・ 自分で止めるモード`;
+    else stageHint.textContent = `残り ${state.pool.length} 個`;
   }
 
   function flashHint(text) {
@@ -179,26 +197,94 @@
 
   /* ---------- 抽選 ---------- */
 
+  const pickNumber = () => state.pool[Math.floor(Math.random() * state.pool.length)];
+
+  function abortSpin() {
+    state.busy = false;
+    state.spinning = false;
+    stopRequested = false;
+    reel.classList.remove('spinning');
+    updateStatus();
+  }
+
   async function draw() {
+    // 回転中にもう一度押されたら、自分で止めるモードはそこで停止する
+    if (state.spinning) {
+      stopRequested = true;
+      return;
+    }
+
     if (state.busy || !state.pool.length) return;
 
     const runId = state.runId;
     state.busy = true;
+    state.spinning = true;
+    stopRequested = false;
     updateStatus();
     stageHint.textContent = '回転中…';
 
-    const target = state.pool[Math.floor(Math.random() * state.pool.length)];
+    let target = pickNumber();
 
     if (!reducedMotion) {
       reel.classList.add('spinning');
-      const finished = await spinTo(target, state.auto ? 1700 : 1250, runId);
-      reel.classList.remove('spinning');
-      if (!finished) return;
+
+      if (state.selfStop) {
+        const stopped = await spinFree(runId);
+        state.spinning = false;
+        reel.classList.remove('spinning');
+        if (!stopped || runId !== state.runId) {
+          abortSpin();
+          return;
+        }
+
+        // 止めた瞬間に当選番号を決めて、減速しながら着地させる
+        target = pickNumber();
+        updateStatus();
+        if (!(await landOn(target, runId))) {
+          abortSpin();
+          return;
+        }
+      } else {
+        const finished = await spinTo(target, state.auto ? 1700 : 1250, runId);
+        reel.classList.remove('spinning');
+        if (!finished) {
+          abortSpin();
+          return;
+        }
+      }
     }
 
-    commit(target);
     state.busy = false;
+    state.spinning = false;
+    commit(target);
     updateStatus();
+  }
+
+  // 停止ボタンが押されるまで回り続ける
+  async function spinFree(runId) {
+    while (true) {
+      if (runId !== state.runId) return false;
+      if (stopRequested) return true;
+      currentNumberEl.textContent = String(pickNumber());
+      await sleep(45);
+    }
+  }
+
+  // 止めたあと、だんだん遅くなって当選番号で止まる
+  async function landOn(target, runId) {
+    let delay = 40;
+
+    while (delay < 150) {
+      if (runId !== state.runId) return false;
+      currentNumberEl.textContent = String(pickNumber());
+      await sleep(delay);
+      delay *= 1.28;
+    }
+
+    if (runId !== state.runId) return false;
+    currentNumberEl.textContent = String(target);
+    await sleep(90);
+    return runId === state.runId;
   }
 
   async function spinTo(target, duration, runId) {
@@ -266,6 +352,7 @@
 
   function setAuto(on) {
     if (on === state.auto) return;
+    if (on && state.selfStop) setSelfStop(false);
 
     state.auto = on;
     autoBtn.setAttribute('aria-pressed', String(on));
@@ -287,11 +374,26 @@
     state.autoTimer = setTimeout(autoStep, 2000);
   }
 
+  /* ---------- 自分で止めるモード ---------- */
+
+  function setSelfStop(on) {
+    state.selfStop = on;
+    selfStopBtn.setAttribute('aria-pressed', String(on));
+    selfStopBtn.classList.toggle('is-on', on);
+    selfStopBtn.textContent = on ? '手動ストップ中' : '自分で止める';
+    if (on) setAuto(false);
+    saveSettings();
+    updateStatus();
+    if (on && !gameScreen.hidden) flashHint('回して、もう一度押すと止まります');
+  }
+
   /* ---------- リセット ---------- */
 
   function resetGame() {
     setAuto(false);
     state.busy = false;
+    state.spinning = false;
+    stopRequested = false;
     state.runId += 1;
     state.drawn = [];
     fillPool();
@@ -380,6 +482,7 @@
 
   drawBtn.addEventListener('click', draw);
   autoBtn.addEventListener('click', () => setAuto(!state.auto));
+  selfStopBtn.addEventListener('click', () => setSelfStop(!state.selfStop));
   undoBtn.addEventListener('click', undo);
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
@@ -392,6 +495,8 @@
     setAuto(false);
     state.runId += 1;
     state.busy = false;
+    state.spinning = false;
+    stopRequested = false;
     if (state.drawn.length && !window.confirm('設定画面に戻ります。いまの抽選結果は消えます。よろしいですか？')) return;
 
     gameScreen.hidden = true;
@@ -423,6 +528,9 @@
     if (key === 'a') {
       event.preventDefault();
       setAuto(!state.auto);
+    } else if (key === 's') {
+      event.preventDefault();
+      setSelfStop(!state.selfStop);
     } else if (key === 'backspace') {
       event.preventDefault();
       undo();
@@ -443,6 +551,7 @@
       form.querySelector(`input[name="theme"][value="${saved.theme}"]`).checked = true;
       setTheme(saved.theme);
     }
+    if (typeof saved.selfStop === 'boolean') setSelfStop(saved.selfStop);
     updatePreview();
   }
 

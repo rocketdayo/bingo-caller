@@ -623,8 +623,9 @@ body[data-theme="simple"] .reel.spinning #current-number {
   font-size: clamp(20px, 3vh, 30px);
 }
 
-#auto {
-  padding: 24px 24px;
+#auto,
+#self-stop {
+  padding: 24px 20px;
   font-size: clamp(15px, 2vh, 19px);
   background: var(--panel);
   color: var(--ink);
@@ -632,10 +633,15 @@ body[data-theme="simple"] .reel.spinning #current-number {
   box-shadow: none;
 }
 
-#auto.is-on {
+#auto.is-on,
+#self-stop.is-on {
   border-color: var(--accent);
   color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+#draw.is-stop {
+  box-shadow: 0 0 0 4px var(--accent-soft), var(--cta-shadow);
 }
 
 .controls .ghost {
