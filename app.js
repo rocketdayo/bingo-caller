@@ -1,0 +1,450 @@
+(() => {
+  'use strict';
+
+  const MAX_CELLS = 500;
+  const $ = (id) => document.getElementById(id);
+
+  const body = document.body;
+  const setupScreen = $('setup');
+  const gameScreen = $('game');
+  const form = $('setup-form');
+  const startInput = $('start-num');
+  const widthInput = $('width-num');
+  const rangePreview = $('range-preview');
+
+  const stage = $('stage');
+  const reel = $('reel');
+  const currentNumberEl = $('current-number');
+  const stageHint = $('stage-hint');
+  const rangeLabel = $('range-label');
+  const countLabel = $('count-label');
+  const recentList = $('recent-list');
+  const boardEl = $('board');
+
+  const drawBtn = $('draw');
+  const autoBtn = $('auto');
+  const undoBtn = $('undo');
+  const resetBtn = $('reset');
+  const backBtn = $('back-setup');
+  const themeBtn = $('theme-toggle');
+  const fullscreenBtn = $('fullscreen');
+
+  const fx = $('fx');
+  const ctx = fx.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const state = {
+    start: 1,
+    end: 75,
+    theme: 'dopamine',
+    pool: [],
+    drawn: [],
+    busy: false,
+    auto: false,
+    autoTimer: 0,
+    runId: 0,
+  };
+
+  let hintTimer = 0;
+
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /* ---------- 設定 ---------- */
+
+  const readNumber = (input, fallback) => {
+    const value = Number.parseInt(input.value, 10);
+    return Number.isFinite(value) ? value : fallback;
+  };
+
+  function readSettings() {
+    const start = Math.max(0, readNumber(startInput, 1));
+    const width = Math.min(MAX_CELLS, Math.max(2, readNumber(widthInput, 75)));
+    return { start, width, end: start + width - 1 };
+  }
+
+  function updatePreview() {
+    const { start, end, width } = readSettings();
+    rangePreview.textContent = `${start} 〜 ${end}（全 ${width} 個）`;
+  }
+
+  startInput.addEventListener('input', updatePreview);
+  widthInput.addEventListener('input', updatePreview);
+  updatePreview();
+
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const { start, end } = readSettings();
+    startGame(start, end, form.querySelector('input[name="theme"]:checked').value);
+  });
+
+  /* ---------- 画面の状態 ---------- */
+
+  function setTheme(theme) {
+    state.theme = theme;
+    body.dataset.theme = theme;
+    themeBtn.textContent = theme === 'dopamine' ? 'シンプル表示に切替' : 'ドーパミン表示に切替';
+    saveSettings();
+  }
+
+  /* ---------- 設定の保存 ---------- */
+
+  const STORAGE_KEY = 'bingo-caller-settings';
+
+  function saveSettings() {
+    try {
+      const { start, width } = readSettings();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ start, width, theme: state.theme }));
+    } catch {
+      /* 保存できない環境では何もしない */
+    }
+  }
+
+  function loadSettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (!saved || !Number.isFinite(saved.start) || !Number.isFinite(saved.width)) return null;
+      return saved;
+    } catch {
+      return null;
+    }
+  }
+
+  function fillPool() {
+    state.pool = [];
+    for (let n = state.start; n <= state.end; n += 1) state.pool.push(n);
+  }
+
+  function startGame(start, end, theme) {
+    state.start = start;
+    state.end = end;
+    state.drawn = [];
+    state.busy = false;
+    state.runId += 1;
+    fillPool();
+    setAuto(false);
+    setTheme(theme);
+    saveSettings();
+
+    currentNumberEl.textContent = '?';
+    reel.classList.remove('spinning', 'bang');
+    rangeLabel.textContent = `${start} 〜 ${end}`;
+
+    renderBoard();
+    renderRecent();
+    updateStatus();
+
+    setupScreen.hidden = true;
+    gameScreen.hidden = false;
+  }
+
+  function renderBoard() {
+    const fragment = document.createDocumentFragment();
+    for (let n = state.start; n <= state.end; n += 1) {
+      const cell = document.createElement('span');
+      cell.textContent = String(n);
+      cell.dataset.n = String(n);
+      fragment.appendChild(cell);
+    }
+    boardEl.replaceChildren(fragment);
+  }
+
+  function renderRecent() {
+    const fragment = document.createDocumentFragment();
+    for (let i = state.drawn.length - 1; i >= 0; i -= 1) {
+      const item = document.createElement('li');
+      item.textContent = String(state.drawn[i]);
+      fragment.appendChild(item);
+    }
+    recentList.replaceChildren(fragment);
+  }
+
+  function updateStatus() {
+    clearTimeout(hintTimer);
+    hintTimer = 0;
+    countLabel.textContent = `${state.drawn.length} / ${state.end - state.start + 1} 個`;
+    drawBtn.disabled = state.busy || !state.pool.length;
+    undoBtn.disabled = state.busy || !state.drawn.length;
+    autoBtn.disabled = !state.pool.length;
+    stageHint.textContent = state.pool.length ? `残り ${state.pool.length} 個` : '全部の数字が出ました！';
+  }
+
+  function flashHint(text) {
+    clearTimeout(hintTimer);
+    stageHint.textContent = text;
+    hintTimer = setTimeout(() => {
+      hintTimer = 0;
+      updateStatus();
+    }, 2200);
+  }
+
+  /* ---------- 抽選 ---------- */
+
+  async function draw() {
+    if (state.busy || !state.pool.length) return;
+
+    const runId = state.runId;
+    state.busy = true;
+    updateStatus();
+    stageHint.textContent = '回転中…';
+
+    const target = state.pool[Math.floor(Math.random() * state.pool.length)];
+
+    if (!reducedMotion) {
+      reel.classList.add('spinning');
+      const finished = await spinTo(target, state.auto ? 1700 : 1250, runId);
+      reel.classList.remove('spinning');
+      if (!finished) return;
+    }
+
+    commit(target);
+    state.busy = false;
+    updateStatus();
+  }
+
+  async function spinTo(target, duration, runId) {
+    const startedAt = performance.now();
+
+    while (performance.now() - startedAt < duration) {
+      if (runId !== state.runId) return false;
+      const progress = (performance.now() - startedAt) / duration;
+      currentNumberEl.textContent = String(state.pool[Math.floor(Math.random() * state.pool.length)]);
+      await sleep(35 + progress * progress * 170);
+    }
+
+    if (runId !== state.runId) return false;
+    currentNumberEl.textContent = String(target);
+    return true;
+  }
+
+  function commit(number) {
+    state.pool.splice(state.pool.indexOf(number), 1);
+    state.drawn.push(number);
+
+    currentNumberEl.textContent = String(number);
+
+    reel.classList.remove('bang');
+    void reel.offsetWidth;
+    reel.classList.add('bang');
+
+    boardEl.querySelector(`[data-n="${number}"]`).classList.add('is-done');
+    renderRecent();
+
+    if (state.theme === 'dopamine' && !reducedMotion) burst();
+  }
+
+  /* ---------- 1つ戻す ---------- */
+
+  function undo() {
+    if (state.busy || !state.drawn.length) return;
+
+    setAuto(false);
+    const number = state.drawn.pop();
+    state.pool.push(number);
+    state.pool.sort((a, b) => a - b);
+
+    boardEl.querySelector(`[data-n="${number}"]`).classList.remove('is-done');
+    reel.classList.remove('bang');
+    currentNumberEl.textContent = state.drawn.length ? String(state.drawn[state.drawn.length - 1]) : '?';
+
+    renderRecent();
+    updateStatus();
+    flashHint(`${number} を戻しました`);
+  }
+
+  /* ---------- 全画面 ---------- */
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+
+  function syncFullscreenLabel() {
+    fullscreenBtn.textContent = document.fullscreenElement ? '全画面を終了' : '全画面';
+  }
+
+  /* ---------- 自動抽選 ---------- */
+
+  function setAuto(on) {
+    if (on === state.auto) return;
+
+    state.auto = on;
+    autoBtn.setAttribute('aria-pressed', String(on));
+    autoBtn.textContent = on ? '自動ストップ' : '自動で出す';
+    autoBtn.classList.toggle('is-on', on);
+
+    clearTimeout(state.autoTimer);
+    state.autoTimer = 0;
+    if (on) autoStep();
+  }
+
+  async function autoStep() {
+    await draw();
+    if (!state.auto) return;
+    if (!state.pool.length) {
+      setAuto(false);
+      return;
+    }
+    state.autoTimer = setTimeout(autoStep, 2000);
+  }
+
+  /* ---------- リセット ---------- */
+
+  function resetGame() {
+    setAuto(false);
+    state.busy = false;
+    state.runId += 1;
+    state.drawn = [];
+    fillPool();
+
+    currentNumberEl.textContent = '?';
+    reel.classList.remove('spinning', 'bang');
+    boardEl.querySelectorAll('.is-done').forEach((cell) => cell.classList.remove('is-done'));
+
+    renderRecent();
+    updateStatus();
+    clearFx();
+  }
+
+  /* ---------- 紙吹雪 ---------- */
+
+  const COLORS = ['#ff2fb3', '#26e7ff', '#b8ff38', '#ffd93d', '#ff7a3d', '#a06bff'];
+  let particles = [];
+  let rafId = 0;
+
+  function sizeFx() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fx.width = Math.floor(window.innerWidth * dpr);
+    fx.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', sizeFx);
+  sizeFx();
+
+  function burst() {
+    const rect = stage.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    for (let i = 0; i < 90; i += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 3 + Math.random() * 10;
+      particles.push({
+        x: centerX,
+        y: centerY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 3.5,
+        size: 4 + Math.random() * 8,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.34,
+        life: 1,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      });
+    }
+
+    if (!rafId) rafId = requestAnimationFrame(tick);
+  }
+
+  function tick() {
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    particles = particles.filter((p) => p.life > 0 && p.y < window.innerHeight + 80);
+
+    for (const p of particles) {
+      p.vy += 0.28;
+      p.vx *= 0.995;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life -= 0.006;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.62);
+      ctx.restore();
+    }
+
+    rafId = particles.length ? requestAnimationFrame(tick) : 0;
+  }
+
+  function clearFx() {
+    particles = [];
+    cancelAnimationFrame(rafId);
+    rafId = 0;
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+  }
+
+  /* ---------- 操作 ---------- */
+
+  drawBtn.addEventListener('click', draw);
+  autoBtn.addEventListener('click', () => setAuto(!state.auto));
+  undoBtn.addEventListener('click', undo);
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', syncFullscreenLabel);
+
+  resetBtn.addEventListener('click', () => {
+    if (window.confirm('数字をすべてリセットして、最初からやり直しますか？')) resetGame();
+  });
+
+  backBtn.addEventListener('click', () => {
+    setAuto(false);
+    state.runId += 1;
+    state.busy = false;
+    if (state.drawn.length && !window.confirm('設定画面に戻ります。いまの抽選結果は消えます。よろしいですか？')) return;
+
+    gameScreen.hidden = true;
+    setupScreen.hidden = false;
+    startInput.value = String(state.start);
+    widthInput.value = String(state.end - state.start + 1);
+    updatePreview();
+    clearFx();
+  });
+
+  themeBtn.addEventListener('click', () => {
+    setTheme(state.theme === 'dopamine' ? 'simple' : 'dopamine');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (gameScreen.hidden) return;
+    const active = document.activeElement;
+    if (active && active.closest('input, textarea, select, [contenteditable]')) return;
+
+    if (event.code === 'Space') {
+      event.preventDefault();
+      draw();
+      return;
+    }
+
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+
+    const key = event.key.toLowerCase();
+    if (key === 'a') {
+      event.preventDefault();
+      setAuto(!state.auto);
+    } else if (key === 'backspace') {
+      event.preventDefault();
+      undo();
+    } else if (key === 'f') {
+      event.preventDefault();
+      toggleFullscreen();
+    }
+  });
+
+  /* ---------- 初期化 ---------- */
+
+  // 前回の範囲とモードを復元
+  const saved = loadSettings();
+  if (saved) {
+    startInput.value = String(Math.min(9999, Math.max(0, saved.start)));
+    widthInput.value = String(Math.min(MAX_CELLS, Math.max(2, saved.width)));
+    if (saved.theme === 'simple' || saved.theme === 'dopamine') {
+      form.querySelector(`input[name="theme"][value="${saved.theme}"]`).checked = true;
+      setTheme(saved.theme);
+    }
+    updatePreview();
+  }
+
+  syncFullscreenLabel();
+})();

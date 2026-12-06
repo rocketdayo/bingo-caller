@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ビンゴ・コーラー</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="dopamine">
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <!-- ===== 設定 ===== -->
+    <section id="setup" class="screen setup">
+      <p class="eyebrow">CLASS BINGO CALLER</p>
+      <h1>ビンゴ・コーラー</h1>
+      <p class="lead">
+        数字の範囲を決めてスタート。出た数字を大きく表示するので、教室のプロジェクターにそのまま映せます。本番は「全画面」（Fキー）にすると見やすくなります。
+      </p>
+
+      <form id="setup-form" class="panel" novalidate>
+        <div class="fields">
+          <label class="field">
+            <span class="field-label">開始の数字</span>
+            <input id="start-num" type="number" value="1" min="0" max="9999" step="1" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span class="field-label">幅（何個ぶん）</span>
+            <input id="width-num" type="number" value="75" min="2" max="500" step="1" inputmode="numeric">
+          </label>
+        </div>
+
+        <p class="range-preview" id="range-preview">1 〜 75（全 75 個）</p>
+
+        <fieldset class="modes">
+          <legend>モード</legend>
+          <div class="mode-grid">
+            <label class="mode-card">
+              <input type="radio" name="theme" value="dopamine" checked>
+              <span class="mode-name">ドーパミンモード</span>
+              <span class="mode-desc">ネオン＋ルーレット＋紙吹雪</span>
+            </label>
+            <label class="mode-card">
+              <input type="radio" name="theme" value="simple">
+              <span class="mode-name">シンプルモード</span>
+              <span class="mode-desc">白黒・ルーレットで抽選</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <button type="submit" class="cta start-btn">ビンゴをはじめる</button>
+      </form>
+    </section>
+
+    <!-- ===== ゲーム ===== -->
+    <section id="game" class="screen game" hidden>
+      <header class="game-top">
+        <div class="pills">
+          <span class="pill" id="range-label">1 〜 75</span>
+          <span class="pill" id="count-label">0 / 75 個</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="theme-toggle" class="ghost">シンプル表示に切替</button>
+          <button type="button" id="fullscreen" class="ghost" aria-keyshortcuts="F">全画面</button>
+          <button type="button" id="back-setup" class="ghost">設定に戻る</button>
+        </div>
+      </header>
+
+      <div class="stage" id="stage">
+        <div class="reel" id="reel"><span id="current-number">?</span></div>
+        <p class="stage-hint" id="stage-hint">ボタンかスペースキーで抽選</p>
+      </div>
+
+      <aside class="side">
+        <section class="recent">
+          <h2>出た数字</h2>
+          <ol class="recent-list" id="recent-list"></ol>
+        </section>
+      </aside>
+
+      <div class="board" id="board" aria-label="数字の出た状況"></div>
+
+      <footer class="controls">
+        <button type="button" id="draw" class="cta" aria-keyshortcuts="Space">数字を出す</button>
+        <button type="button" id="auto" class="cta" aria-pressed="false" aria-keyshortcuts="A">自動で出す</button>
+        <button type="button" id="undo" class="ghost" aria-keyshortcuts="Backspace">1つ戻す</button>
+        <button type="button" id="reset" class="ghost">リセット</button>
+        <p class="hint">スペース 抽選 ／ A 自動 ／ Backspace 1つ戻す ／ F 全画面</p>
+      </footer>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
