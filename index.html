@@ -74,9 +74,18 @@
           <span class="pill" id="count-label">0 / 75 個</span>
         </div>
         <div class="top-actions">
-          <button type="button" id="theme-toggle" class="ghost">シンプル表示に切替</button>
-          <button type="button" id="fullscreen" class="ghost" aria-keyshortcuts="F">全画面</button>
-          <button type="button" id="back-setup" class="ghost">設定に戻る</button>
+          <div class="menu-wrap">
+            <button type="button" id="menu-toggle" class="ghost settings-btn" aria-expanded="false" aria-controls="menu" aria-haspopup="true">設定</button>
+            <div id="menu" class="menu" hidden>
+              <p class="menu-title">設定</p>
+              <button type="button" id="self-stop" class="menu-item" aria-pressed="false" aria-keyshortcuts="S">自分で止める</button>
+              <button type="button" id="theme-toggle" class="menu-item">シンプル表示に切替</button>
+              <button type="button" id="fullscreen" class="menu-item" aria-keyshortcuts="F">全画面</button>
+              <div class="menu-sep" aria-hidden="true"></div>
+              <button type="button" id="reset" class="menu-item menu-danger">リセット</button>
+              <button type="button" id="back-setup" class="menu-item">設定に戻る</button>
+            </div>
+          </div>
         </div>
       </header>
 
@@ -97,10 +106,9 @@
       <footer class="controls">
         <button type="button" id="draw" class="cta" aria-keyshortcuts="Space">数字を出す</button>
         <button type="button" id="auto" class="cta" aria-pressed="false" aria-keyshortcuts="A">自動で出す</button>
-        <button type="button" id="self-stop" class="cta" aria-pressed="false" aria-keyshortcuts="S">自分で止める</button>
         <button type="button" id="undo" class="ghost" aria-keyshortcuts="Backspace">1つ戻す</button>
-        <button type="button" id="reset" class="ghost">リセット</button>
-        <p class="hint">スペース 抽選／ストップ ・ A 自動 ・ S 自分で止める ・ Backspace 1つ戻す ・ F 全画面</p>
+        <button type="button" id="redo" class="ghost" aria-keyshortcuts="Y">1つ進める</button>
+        <p class="hint">スペース 抽選／ストップ ・ A 自動 ・ Backspace 戻す ・ Y 進める ・ F 全画面 ・ その他は右上の「設定」</p>
       </footer>
     </section>
   </main>

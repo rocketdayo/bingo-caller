@@ -28,7 +28,10 @@
   const autoBtn = $('auto');
   const selfStopBtn = $('self-stop');
   const undoBtn = $('undo');
+  const redoBtn = $('redo');
   const resetBtn = $('reset');
+  const menuBtn = $('menu-toggle');
+  const menu = $('menu');
   const backBtn = $('back-setup');
   const themeBtn = $('theme-toggle');
   const fullscreenBtn = $('fullscreen');
@@ -43,6 +46,7 @@
     theme: 'dopamine',
     pool: [],
     drawn: [],
+    redo: [],
     busy: false,
     spinning: false,
     selfStop: false,
@@ -198,6 +202,7 @@
     state.start = start;
     state.end = end;
     state.drawn = progress && Array.isArray(progress.drawn) ? progress.drawn.slice() : [];
+    state.redo = [];
     state.busy = false;
     state.spinning = false;
     stopRequested = false;
@@ -262,8 +267,9 @@
     drawBtn.classList.toggle('is-stop', canStop);
     drawBtn.disabled = canStop ? false : state.busy || !state.pool.length;
     undoBtn.disabled = state.busy || !state.drawn.length;
+    redoBtn.disabled = state.busy || !state.redo.length;
     autoBtn.disabled = !state.pool.length;
-    selfStopBtn.disabled = state.busy || !state.pool.length;
+    selfStopBtn.disabled = state.spinning || !state.pool.length;
 
     if (!state.pool.length) stageHint.textContent = '全部の数字が出ました！';
     else if (canStop) stageHint.textContent = 'もう一度押すと止まります';
@@ -390,6 +396,7 @@
   function commit(number) {
     state.pool.splice(state.pool.indexOf(number), 1);
     state.drawn.push(number);
+    state.redo = [];
 
     currentNumberEl.textContent = String(number);
 
@@ -411,6 +418,7 @@
 
     setAuto(false);
     const number = state.drawn.pop();
+    state.redo.push(number);
     state.pool.push(number);
     state.pool.sort((a, b) => a - b);
 
@@ -422,6 +430,36 @@
     updateStatus();
     saveProgress();
     flashHint(`${number} を戻しました`);
+  }
+
+  /* ---------- 1つ進める（戻すの逆） ---------- */
+
+  function redo() {
+    if (state.busy || !state.redo.length) return;
+
+    setAuto(false);
+    const number = state.redo.pop();
+    const index = state.pool.indexOf(number);
+    if (index >= 0) state.pool.splice(index, 1);
+    state.drawn.push(number);
+
+    currentNumberEl.textContent = String(number);
+    reel.classList.remove('bang');
+    void reel.offsetWidth;
+    reel.classList.add('bang');
+
+    boardEl.querySelector(`[data-n="${number}"]`).classList.add('is-done');
+    renderRecent();
+    updateStatus();
+    saveProgress();
+    flashHint(`${number} を出し直しました`);
+  }
+
+  /* ---------- 設定メニュー ---------- */
+
+  function setMenuOpen(open) {
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
   }
 
   /* ---------- 全画面 ---------- */
@@ -483,6 +521,7 @@
     stopRequested = false;
     state.runId += 1;
     state.drawn = [];
+    state.redo = [];
     fillPool();
 
     currentNumberEl.textContent = '?';
@@ -589,6 +628,18 @@
   autoBtn.addEventListener('click', () => setAuto(!state.auto));
   selfStopBtn.addEventListener('click', () => setSelfStop(!state.selfStop));
   undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+  menuBtn.addEventListener('click', () => setMenuOpen(menu.hidden));
+
+  menu.addEventListener('click', (event) => {
+    if (event.target.closest('.menu-item')) setMenuOpen(false);
+  });
+
+  document.addEventListener('click', (event) => {
+    if (menu.hidden) return;
+    if (event.target.closest('.menu-wrap')) return;
+    setMenuOpen(false);
+  });
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
 
@@ -625,6 +676,12 @@
   });
 
   document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !menu.hidden) {
+      setMenuOpen(false);
+      menuBtn.focus();
+      return;
+    }
+
     if (gameScreen.hidden) return;
     const active = document.activeElement;
     if (active && active.closest('input, textarea, select, [contenteditable]')) return;
@@ -647,6 +704,9 @@
     } else if (key === 'backspace') {
       event.preventDefault();
       undo();
+    } else if (key === 'y') {
+      event.preventDefault();
+      redo();
     } else if (key === 'f') {
       event.preventDefault();
       toggleFullscreen();
