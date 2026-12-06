@@ -141,7 +141,7 @@ body[data-theme="dopamine"] .setup h1 {
 
 .fields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -176,6 +176,31 @@ input[type="number"] {
 input[type="number"]:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+select {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--panel-border);
+  background: var(--input-bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  outline: none;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+body[data-theme="dopamine"] select option {
+  background: #14101f;
+  color: #f7f2ff;
 }
 
 .range-preview {
@@ -288,6 +313,21 @@ input[type="number"]:focus {
   margin-top: 20px;
   padding: 18px;
   font-size: 18px;
+}
+
+.resume-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 14px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1.5px solid var(--accent);
+  box-shadow: none;
+  font-size: 17px;
+}
+
+.resume-btn[hidden] {
+  display: none;
 }
 
 .ghost {
@@ -553,13 +593,13 @@ body[data-theme="simple"] .reel.spinning #current-number {
 .recent-list li {
   display: grid;
   place-items: center;
-  min-width: 50px;
-  height: 44px;
-  padding: 0 12px;
+  min-width: 76px;
+  height: clamp(48px, 6.4vh, 66px);
+  padding: 0 14px;
   border-radius: 12px;
   border: 1px solid var(--panel-border);
   background: var(--cell-bg);
-  font-size: 17px;
+  font-size: clamp(21px, 3vh, 30px);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -680,6 +720,18 @@ body[data-theme="simple"] .reel.spinning #current-number {
   .fields,
   .mode-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (pointer: coarse) {
+  .ghost,
+  #auto,
+  #self-stop {
+    min-height: 52px;
+  }
+
+  .recent-list li {
+    min-width: 84px;
   }
 }
 

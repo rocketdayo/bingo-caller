@@ -11,6 +11,9 @@
   const startInput = $('start-num');
   const widthInput = $('width-num');
   const rangePreview = $('range-preview');
+  const autoIntervalSelect = $('auto-interval');
+  const resumeBtn = $('resume');
+  const resumeCount = $('resume-count');
 
   const stage = $('stage');
   const reel = $('reel');
@@ -43,6 +46,7 @@
     busy: false,
     spinning: false,
     selfStop: false,
+    interval: 2000,
     auto: false,
     autoTimer: 0,
     runId: 0,
@@ -69,6 +73,13 @@
   function updatePreview() {
     const { start, end, width } = readSettings();
     rangePreview.textContent = `${start} 〜 ${end}（全 ${width} 個）`;
+  }
+
+  const INTERVALS = [1000, 1500, 2000, 3000, 5000];
+
+  function readInterval() {
+    const value = Number.parseInt(autoIntervalSelect.value, 10);
+    return INTERVALS.includes(value) ? value : 2000;
   }
 
   startInput.addEventListener('input', updatePreview);
@@ -99,7 +110,13 @@
       const { start, width } = readSettings();
       localStorage.setItem(
         STORAGE_KEY,
-        JSON.stringify({ start, width, theme: state.theme, selfStop: state.selfStop }),
+        JSON.stringify({
+          start,
+          width,
+          theme: state.theme,
+          selfStop: state.selfStop,
+          interval: readInterval(),
+        }),
       );
     } catch {
       /* 保存できない環境では何もしない */
@@ -116,31 +133,99 @@
     }
   }
 
-  function fillPool() {
-    state.pool = [];
-    for (let n = state.start; n <= state.end; n += 1) state.pool.push(n);
+  /* ---------- 途中経過の保存 ---------- */
+
+  const PROGRESS_KEY = 'bingo-caller-progress';
+
+  function saveProgress() {
+    try {
+      if (!state.drawn.length) {
+        localStorage.removeItem(PROGRESS_KEY);
+      } else {
+        localStorage.setItem(
+          PROGRESS_KEY,
+          JSON.stringify({
+            start: state.start,
+            end: state.end,
+            theme: state.theme,
+            interval: state.interval,
+            selfStop: state.selfStop,
+            drawn: state.drawn,
+          }),
+        );
+      }
+    } catch {
+      /* 保存できない環境では何もしない */
+    }
+    refreshResume();
   }
 
-  function startGame(start, end, theme) {
+  function loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROGRESS_KEY));
+      if (!saved || !Number.isInteger(saved.start) || !Number.isInteger(saved.end)) return null;
+      if (saved.end <= saved.start || saved.end - saved.start + 1 > MAX_CELLS) return null;
+      if (!Array.isArray(saved.drawn) || !saved.drawn.length) return null;
+
+      const drawn = saved.drawn.filter(
+        (n) => Number.isInteger(n) && n >= saved.start && n <= saved.end,
+      );
+      if (drawn.length !== saved.drawn.length) return null;
+      if (new Set(drawn).size !== drawn.length) return null;
+
+      return { ...saved, drawn };
+    } catch {
+      return null;
+    }
+  }
+
+  function refreshResume() {
+    const saved = loadProgress();
+    resumeBtn.hidden = !saved;
+    if (saved) {
+      resumeCount.textContent = `（${saved.drawn.length} / ${saved.end - saved.start + 1} 個 出たところ）`;
+    }
+  }
+
+  function fillPool() {
+    state.pool = [];
+    for (let n = state.start; n <= state.end; n += 1) {
+      if (!state.drawn.includes(n)) state.pool.push(n);
+    }
+  }
+
+  function startGame(start, end, theme, progress) {
     state.start = start;
     state.end = end;
-    state.drawn = [];
+    state.drawn = progress && Array.isArray(progress.drawn) ? progress.drawn.slice() : [];
     state.busy = false;
     state.spinning = false;
     stopRequested = false;
     state.runId += 1;
+
+    state.interval =
+      progress && INTERVALS.includes(progress.interval) ? progress.interval : readInterval();
+    autoIntervalSelect.value = String(state.interval);
+
     fillPool();
     setAuto(false);
     setTheme(theme);
+    if (progress && typeof progress.selfStop === 'boolean') setSelfStop(progress.selfStop);
     saveSettings();
 
-    currentNumberEl.textContent = '?';
+    const last = state.drawn[state.drawn.length - 1];
+    currentNumberEl.textContent = Number.isInteger(last) ? String(last) : '?';
     reel.classList.remove('spinning', 'bang');
     rangeLabel.textContent = `${start} 〜 ${end}`;
 
     renderBoard();
+    for (const n of state.drawn) {
+      const cell = boardEl.querySelector(`[data-n="${n}"]`);
+      if (cell) cell.classList.add('is-done');
+    }
     renderRecent();
     updateStatus();
+    saveProgress();
 
     setupScreen.hidden = true;
     gameScreen.hidden = false;
@@ -316,6 +401,7 @@
     renderRecent();
 
     if (state.theme === 'dopamine' && !reducedMotion) burst();
+    saveProgress();
   }
 
   /* ---------- 1つ戻す ---------- */
@@ -334,6 +420,7 @@
 
     renderRecent();
     updateStatus();
+    saveProgress();
     flashHint(`${number} を戻しました`);
   }
 
@@ -371,7 +458,7 @@
       setAuto(false);
       return;
     }
-    state.autoTimer = setTimeout(autoStep, 2000);
+    state.autoTimer = setTimeout(autoStep, state.interval);
   }
 
   /* ---------- 自分で止めるモード ---------- */
@@ -404,6 +491,7 @@
 
     renderRecent();
     updateStatus();
+    saveProgress();
     clearFx();
   }
 
@@ -480,6 +568,23 @@
 
   /* ---------- 操作 ---------- */
 
+  autoIntervalSelect.addEventListener('change', saveSettings);
+
+  resumeBtn.addEventListener('click', () => {
+    const saved = loadProgress();
+    if (!saved) {
+      refreshResume();
+      return;
+    }
+
+    const theme = saved.theme === 'simple' ? 'simple' : 'dopamine';
+    form.querySelector(`input[name="theme"][value="${theme}"]`).checked = true;
+    startInput.value = String(saved.start);
+    widthInput.value = String(saved.end - saved.start + 1);
+    updatePreview();
+    startGame(saved.start, saved.end, theme, saved);
+  });
+
   drawBtn.addEventListener('click', draw);
   autoBtn.addEventListener('click', () => setAuto(!state.auto));
   selfStopBtn.addEventListener('click', () => setSelfStop(!state.selfStop));
@@ -492,18 +597,26 @@
   });
 
   backBtn.addEventListener('click', () => {
+    if (
+      state.drawn.length &&
+      !window.confirm('設定画面に戻ります。抽選結果は保存されるので、「前回の続きから」で再開できます。')
+    )
+      return;
+
     setAuto(false);
     state.runId += 1;
     state.busy = false;
     state.spinning = false;
     stopRequested = false;
-    if (state.drawn.length && !window.confirm('設定画面に戻ります。いまの抽選結果は消えます。よろしいですか？')) return;
+    reel.classList.remove('spinning');
 
     gameScreen.hidden = true;
     setupScreen.hidden = false;
     startInput.value = String(state.start);
     widthInput.value = String(state.end - state.start + 1);
+    autoIntervalSelect.value = String(state.interval);
     updatePreview();
+    refreshResume();
     clearFx();
   });
 
@@ -552,8 +665,14 @@
       setTheme(saved.theme);
     }
     if (typeof saved.selfStop === 'boolean') setSelfStop(saved.selfStop);
+    if (INTERVALS.includes(saved.interval)) {
+      autoIntervalSelect.value = String(saved.interval);
+      state.interval = saved.interval;
+    }
     updatePreview();
   }
+
+  refreshResume();
 
   syncFullscreenLabel();
 })();
