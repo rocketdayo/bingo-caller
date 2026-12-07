@@ -46,7 +46,6 @@ body[data-theme="dopamine"] {
   --menu-bg: rgba(12, 6, 24, 0.95);
   --danger: #ff7a7a;
   --num-grad: linear-gradient(170deg, #ffffff 8%, #ffe9fa 48%, #ffb3e6 84%, #ff6ec7 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #ffd6f4 38%, #ff2fb3 66%, #26e7ff 100%);
   --num-glow: drop-shadow(0 0 18px rgba(255, 47, 179, 0.5)) drop-shadow(0 0 44px rgba(38, 231, 255, 0.2));
   --swirl: conic-gradient(
     from 0deg,
@@ -126,7 +125,6 @@ body[data-theme="ocean"] {
   --menu-bg: rgba(4, 18, 27, 0.96);
   --danger: #ff9b9b;
   --num-grad: linear-gradient(170deg, #ffffff 6%, #d8f8ff 40%, #35e0ff 78%, #7af5d0 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #d8f8ff 34%, #35e0ff 66%, #7af5d0 100%);
   --num-glow: drop-shadow(0 0 18px rgba(0, 212, 255, 0.45)) drop-shadow(0 0 44px rgba(10, 124, 255, 0.25));
   --swirl: conic-gradient(
     from 0deg,
@@ -164,7 +162,6 @@ body[data-theme="forest"] {
   --menu-bg: rgba(6, 20, 13, 0.96);
   --danger: #ffb08f;
   --num-grad: linear-gradient(170deg, #ffffff 8%, #effbf2 46%, #8bf0b0 82%, #38d97a 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #d9ffe4 36%, #59e08f 68%, #d7ff72 100%);
   --num-glow: drop-shadow(0 0 18px rgba(56, 217, 122, 0.45)) drop-shadow(0 0 44px rgba(215, 255, 114, 0.18));
   --swirl: conic-gradient(
     from 0deg,
@@ -202,7 +199,6 @@ body[data-theme="sunset"] {
   --menu-bg: rgba(26, 11, 30, 0.96);
   --danger: #ff9b9b;
   --num-grad: linear-gradient(170deg, #fff6ea 6%, #ffd9b8 38%, #ffb066 72%, #ffa94f 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #ffe6cf 32%, #ff8a3d 62%, #ff3d7f 100%);
   --num-glow: drop-shadow(0 0 18px rgba(255, 138, 61, 0.5)) drop-shadow(0 0 44px rgba(255, 61, 127, 0.25));
   --swirl: conic-gradient(
     from 0deg,
@@ -264,7 +260,6 @@ body[data-theme="retro"] {
   --menu-bg: #0a0f0a;
   --danger: #ff9b6b;
   --num-grad: linear-gradient(170deg, #f0ffe9 8%, #d7ffd0 44%, #7dff5c 82%, #18d36b 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #d7ffd0 38%, #7dff5c 70%, #18d36b 100%);
   --num-glow: drop-shadow(0 0 16px rgba(125, 255, 92, 0.45));
   --swirl: conic-gradient(
     from 0deg,
@@ -330,7 +325,6 @@ body[data-theme="galaxy"] {
   --menu-bg: rgba(7, 5, 22, 0.96);
   --danger: #ff9b9b;
   --num-grad: linear-gradient(170deg, #ffffff 6%, #efe6ff 40%, #c7a8ff 76%, #26e7ff 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #e6dcff 34%, #b18cff 64%, #26e7ff 100%);
   --num-glow: drop-shadow(0 0 18px rgba(177, 140, 255, 0.5)) drop-shadow(0 0 44px rgba(38, 231, 255, 0.2));
   --swirl: conic-gradient(
     from 0deg,
@@ -397,7 +391,6 @@ body[data-theme="royal"] {
   --menu-bg: rgba(11, 16, 32, 0.96);
   --danger: #ff9b9b;
   --num-grad: linear-gradient(170deg, #fffdf4 6%, #fdf6e3 42%, #f0c85a 78%, #f0c85a 100%);
-  --title-grad: linear-gradient(100deg, #ffffff 8%, #fdf6e3 36%, #f0c85a 68%, #c9a13a 100%);
   --num-glow: drop-shadow(0 0 18px rgba(240, 200, 90, 0.45)) drop-shadow(0 0 44px rgba(240, 200, 90, 0.16));
   --swirl: conic-gradient(
     from 0deg,
@@ -596,12 +589,19 @@ select:focus {
   border-radius: 14px;
   border: 1.5px solid var(--panel-border);
   background: var(--card-bg);
+  box-shadow: 0 1px 2px rgba(13, 13, 16, 0.05);
   cursor: pointer;
   transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .theme-card:hover {
   transform: translateY(-2px);
+}
+
+/* 白背景で溶けて見える明るいテーマは、その色の薄い枠と影で浮かせる */
+.theme-card.is-light {
+  border-color: var(--card-line);
+  box-shadow: 0 1px 3px rgba(13, 13, 16, 0.08), 0 6px 16px rgba(13, 13, 16, 0.05);
 }
 
 .theme-card input {

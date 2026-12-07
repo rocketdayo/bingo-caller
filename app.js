@@ -18,6 +18,7 @@
     simple: {
       name: 'シンプル',
       deco: false,
+      light: true,
       bg: '#ffffff',
       ink: '#0d0d10',
       accent: '#0d0d10',
@@ -27,6 +28,7 @@
     sakura: {
       name: 'さくら',
       deco: false,
+      light: true,
       bg: '#fff7fa',
       ink: '#3a1f2b',
       accent: '#e1347c',
@@ -81,6 +83,7 @@
     pop: {
       name: 'ポップ',
       deco: false,
+      light: true,
       bg: '#fffdf2',
       ink: '#1d1a12',
       accent: '#ff3d6e',
@@ -99,6 +102,7 @@
     mint: {
       name: 'ミント',
       deco: false,
+      light: true,
       bg: '#f3fbf8',
       ink: '#10312a',
       accent: '#0ea883',
@@ -268,6 +272,11 @@
     saveSettings();
   }
 
+  const toRgba = (hex, alpha) => {
+    const n = Number.parseInt(hex.replace('#', ''), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  };
+
   // 設定画面のテーマ一覧と、メニューのテーマ切り替えを作る
   function buildThemePickers() {
     const cards = document.createDocumentFragment();
@@ -281,6 +290,8 @@
       card.style.setProperty('--card-bg', theme.bg);
       card.style.setProperty('--card-ink', theme.ink);
       card.style.setProperty('--card-accent', theme.accent);
+      card.style.setProperty('--card-line', toRgba(theme.accent, 0.32));
+      if (theme.light) card.classList.add('is-light');
 
       const input = document.createElement('input');
       input.type = 'radio';
