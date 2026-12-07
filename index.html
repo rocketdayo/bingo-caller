@@ -12,11 +12,7 @@
   <main class="app">
     <!-- ===== 設定 ===== -->
     <section id="setup" class="screen setup">
-      <p class="eyebrow">CLASS BINGO CALLER</p>
       <h1>ビンゴ・コーラー</h1>
-      <p class="lead">
-        数字の範囲を決めてスタート。出た数字を大きく表示するので、教室のプロジェクターにそのまま映せます。本番は「全画面」（Fキー）にすると見やすくなります。
-      </p>
 
       <button type="button" id="resume" class="cta resume-btn" hidden>
         前回の続きから <span id="resume-count"></span>
@@ -25,15 +21,15 @@
       <form id="setup-form" class="panel" novalidate>
         <div class="fields">
           <label class="field">
-            <span class="field-label">開始の数字</span>
+            <span class="field-label">開始</span>
             <input id="start-num" type="number" value="1" min="0" max="9999" step="1" inputmode="numeric">
           </label>
           <label class="field">
-            <span class="field-label">幅（何個ぶん）</span>
+            <span class="field-label">個数</span>
             <input id="width-num" type="number" value="75" min="2" max="500" step="1" inputmode="numeric">
           </label>
           <label class="field">
-            <span class="field-label">自動の間隔</span>
+            <span class="field-label">間隔</span>
             <select id="auto-interval">
               <option value="1000">1秒</option>
               <option value="1500">1.5秒</option>
@@ -44,15 +40,14 @@
           </label>
         </div>
 
-        <p class="range-preview" id="range-preview">1 〜 75（全 75 個）</p>
+        <p class="range-preview" id="range-preview">1 〜 75</p>
 
         <fieldset class="modes">
           <legend>テーマ</legend>
           <div class="theme-grid" id="theme-grid"></div>
-          <p class="field-note">選ぶとその場で反映されます。ゲーム中も右上の「設定」から切り替えできます。</p>
         </fieldset>
 
-        <button type="submit" class="cta start-btn">ビンゴをはじめる</button>
+        <button type="submit" class="cta start-btn">はじめる</button>
       </form>
     </section>
 

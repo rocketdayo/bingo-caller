@@ -132,6 +132,7 @@
   ];
 
   const body = document.body;
+  body.dataset.screen = 'setup';
   const setupScreen = $('setup');
   const gameScreen = $('game');
   const form = $('setup-form');
@@ -205,8 +206,8 @@
   }
 
   function updatePreview() {
-    const { start, end, width } = readSettings();
-    rangePreview.textContent = `${start} 〜 ${end}（全 ${width} 個）`;
+    const { start, end } = readSettings();
+    rangePreview.textContent = `${start} 〜 ${end}`;
   }
 
   const INTERVALS = [1000, 1500, 2000, 3000, 5000];
@@ -400,7 +401,7 @@
     const saved = loadProgress();
     resumeBtn.hidden = !saved;
     if (saved) {
-      resumeCount.textContent = `（${saved.drawn.length} / ${saved.end - saved.start + 1} 個 出たところ）`;
+      resumeCount.textContent = `（${saved.drawn.length} / ${saved.end - saved.start + 1} 個）`;
     }
   }
 
@@ -448,6 +449,7 @@
 
     setupScreen.hidden = true;
     gameScreen.hidden = false;
+    body.dataset.screen = 'game';
   }
 
   function renderBoard() {
@@ -881,6 +883,7 @@
 
     gameScreen.hidden = true;
     setupScreen.hidden = false;
+    body.dataset.screen = 'setup';
     startInput.value = String(state.start);
     widthInput.value = String(state.end - state.start + 1);
     autoIntervalSelect.value = String(state.interval);
