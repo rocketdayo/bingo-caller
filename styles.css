@@ -469,11 +469,69 @@ select option {
   display: none;
 }
 
+/* 更新のお知らせ（ヘッダーの並びに出すので、盤面を隠さない） */
+.update {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: var(--menu-bg);
+  color: var(--ink);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.update[hidden] {
+  display: none;
+}
+
+.update-text {
+  line-height: 1.35;
+}
+
+.update-btn {
+  flex: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.update-close {
+  flex: none;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.update-close:hover {
+  color: var(--ink);
+}
+
 /* ===== setup ===== */
 .setup {
   margin: auto;
   width: min(680px, 100%);
   padding: clamp(6px, 2vh, 24px) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
 }
 
 .setup h1 {
@@ -482,6 +540,19 @@ select option {
   font-weight: 800;
   line-height: 1.1;
   letter-spacing: -0.02em;
+}
+
+.setup > .resume-btn,
+.setup > #setup-form {
+  grid-column: 1 / -1;
+}
+
+/* 更新のお知らせは見出しの横に置いて、高さを変えない */
+.setup > .update {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  margin-bottom: 20px;
 }
 
 .panel {
@@ -790,10 +861,27 @@ button:focus-visible {
   font-size: 15px;
 }
 
+.settings-btn {
+  position: relative;
+}
+
 .settings-btn::before {
   content: "⚙";
   font-size: 16px;
   line-height: 1;
+}
+
+/* 更新があるときは設定ボタンに小さな点だけ付ける */
+.settings-btn.has-update::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--menu-bg);
 }
 
 .menu {
@@ -948,6 +1036,15 @@ button:focus-visible {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--bg);
+}
+
+.menu-version {
+  margin: 8px 10px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 /* ===== stage ===== */
@@ -1229,6 +1326,16 @@ body[data-deco="off"] .reel.spinning #current-number {
 }
 
 /* ===== responsive ===== */
+
+@media (max-width: 640px) {
+  .setup {
+    display: block;
+  }
+
+  .setup > .update {
+    margin: 0 0 12px;
+  }
+}
 
 @media (max-width: 900px) {
   .game {

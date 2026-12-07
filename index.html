@@ -9,6 +9,12 @@
 <body data-theme="dopamine" data-deco="on">
   <canvas id="fx" aria-hidden="true"></canvas>
 
+  <div id="update" class="update" role="status" hidden>
+    <span class="update-text">新しいバージョンがあります</span>
+    <button type="button" id="update-apply" class="update-btn">更新</button>
+    <button type="button" id="update-close" class="update-close" aria-label="閉じる">×</button>
+  </div>
+
   <main class="app">
     <!-- ===== 設定 ===== -->
     <section id="setup" class="screen setup">
@@ -86,8 +92,10 @@
               <div class="menu-sep" aria-hidden="true"></div>
 
               <button type="button" id="fullscreen" class="menu-item" aria-keyshortcuts="F">全画面</button>
+              <button type="button" id="update-item" class="menu-item" hidden>新しいバージョンに更新</button>
               <button type="button" id="reset" class="menu-item menu-danger">リセット</button>
               <button type="button" id="back-setup" class="menu-item">設定に戻る</button>
+              <p class="menu-version" id="app-version"></p>
             </div>
           </div>
         </div>

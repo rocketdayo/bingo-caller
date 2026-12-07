@@ -170,6 +170,12 @@
   const themeDots = $('menu-theme-dots');
   const menuThemeName = $('menu-theme-name');
   const menuInterval = $('menu-interval');
+  const updateBar = $('update');
+  const updateApply = $('update-apply');
+  const updateClose = $('update-close');
+  const updateItem = $('update-item');
+  const appVersionEl = $('app-version');
+  const pillsEl = document.querySelector('.pills');
 
   const fx = $('fx');
   const ctx = fx.getContext('2d');
@@ -461,6 +467,7 @@
     setupScreen.hidden = true;
     gameScreen.hidden = false;
     body.dataset.screen = 'game';
+    pillsEl.appendChild(updateBar);
   }
 
   function renderBoard() {
@@ -688,6 +695,7 @@
   function setMenuOpen(open) {
     menu.hidden = !open;
     menuBtn.setAttribute('aria-expanded', String(open));
+    if (open) checkUpdate(false);
   }
 
   /* ---------- 全画面 ---------- */
@@ -699,6 +707,60 @@
 
   function syncFullscreenLabel() {
     fullscreenBtn.textContent = document.fullscreenElement ? '全画面を終了' : '全画面';
+  }
+
+  /* ---------- 更新 ---------- */
+
+  const APP_VERSION = '2026.12.07';
+  const UPDATE_DISMISSED_KEY = 'bingo-caller-update-dismissed';
+  const UPDATE_RESUME_KEY = 'bingo-caller-resume';
+
+  let updateAvailable = false;
+  let lastUpdateCheck = 0;
+
+  function renderUpdate() {
+    const dismissed = sessionStorage.getItem(UPDATE_DISMISSED_KEY) === '1';
+    updateBar.hidden = !updateAvailable || dismissed;
+    updateItem.hidden = !updateAvailable;
+    menuBtn.classList.toggle('has-update', updateAvailable);
+  }
+
+  // version.json が新しければお知らせを出す（file:// やオフラインでは何もしない）
+  async function checkUpdate(force) {
+    if (location.protocol === 'file:') return;
+
+    const now = Date.now();
+    if (!force && now - lastUpdateCheck < 30000) return;
+    lastUpdateCheck = now;
+
+    try {
+      const res = await fetch(`version.json?ts=${now}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (typeof data.version === 'string' && data.version !== APP_VERSION) {
+        updateAvailable = true;
+        renderUpdate();
+      }
+    } catch {
+      /* オフラインや file:// では何もしない */
+    }
+  }
+
+  // キャッシュを避けて読み直し、進行中のゲームは続きから再開する
+  async function applyUpdate() {
+    sessionStorage.setItem(UPDATE_RESUME_KEY, '1');
+
+    try {
+      await Promise.all(
+        ['index.html', 'styles.css', 'app.js'].map((file) => fetch(file, { cache: 'reload' })),
+      );
+    } catch {
+      /* 取得できなくても再読み込みはする */
+    }
+
+    const url = new URL(location.href);
+    url.searchParams.set('v', String(Date.now()));
+    location.replace(url.toString());
   }
 
   /* ---------- 自動抽選 ---------- */
@@ -874,6 +936,16 @@
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
 
+  updateApply.addEventListener('click', applyUpdate);
+  updateItem.addEventListener('click', applyUpdate);
+  updateClose.addEventListener('click', () => {
+    sessionStorage.setItem(UPDATE_DISMISSED_KEY, '1');
+    renderUpdate();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkUpdate(false);
+  });
+
   resetBtn.addEventListener('click', () => {
     if (window.confirm('数字をすべてリセットして、最初からやり直しますか？')) resetGame();
   });
@@ -895,6 +967,7 @@
     gameScreen.hidden = true;
     setupScreen.hidden = false;
     body.dataset.screen = 'setup';
+    setupScreen.insertBefore(updateBar, resumeBtn);
     startInput.value = String(state.start);
     widthInput.value = String(state.end - state.start + 1);
     autoIntervalSelect.value = String(state.interval);
@@ -962,6 +1035,25 @@
   setTheme(state.theme);
   syncIntervalButtons();
   refreshResume();
+
+  setupScreen.insertBefore(updateBar, resumeBtn);
+  appVersionEl.textContent = `v${APP_VERSION}`;
+  renderUpdate();
+  checkUpdate(true);
+
+  // 更新で再読み込みしたときは、抽選の途中でもそのまま続ける
+  if (sessionStorage.getItem(UPDATE_RESUME_KEY) === '1') {
+    sessionStorage.removeItem(UPDATE_RESUME_KEY);
+    const pending = loadProgress();
+    if (pending) {
+      startGame(
+        pending.start,
+        pending.end,
+        THEMES[pending.theme] ? pending.theme : 'dopamine',
+        pending,
+      );
+    }
+  }
 
   syncFullscreenLabel();
 })();
