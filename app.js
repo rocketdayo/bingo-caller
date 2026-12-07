@@ -4,6 +4,133 @@
   const MAX_CELLS = 500;
   const $ = (id) => document.getElementById(id);
 
+  // テーマ定義（追加・調整はここだけ）
+  const THEMES = {
+    dopamine: {
+      name: 'ドーパミン',
+      deco: true,
+      bg: '#06010f',
+      ink: '#f7f2ff',
+      accent: '#ff2fb3',
+      swatch: 'linear-gradient(135deg, #ff2fb3, #b13bff 55%, #26e7ff)',
+      fx: ['#ff2fb3', '#26e7ff', '#b8ff38', '#ffd93d', '#ff7a3d', '#a06bff'],
+    },
+    simple: {
+      name: 'シンプル',
+      deco: false,
+      bg: '#ffffff',
+      ink: '#0d0d10',
+      accent: '#0d0d10',
+      swatch: 'linear-gradient(135deg, #0d0d10, #b9b9c2)',
+      fx: null,
+    },
+    sakura: {
+      name: 'さくら',
+      deco: false,
+      bg: '#fff7fa',
+      ink: '#3a1f2b',
+      accent: '#e1347c',
+      swatch: 'linear-gradient(135deg, #ff9ec4, #e1347c)',
+      fx: ['#ff5c9d', '#ff9ec4', '#ffd166', '#7bdff2', '#c2185b'],
+    },
+    ocean: {
+      name: 'オーシャン',
+      deco: true,
+      bg: '#04121b',
+      ink: '#eaf6ff',
+      accent: '#35e0ff',
+      swatch: 'linear-gradient(135deg, #35e0ff, #0a7cff 60%, #7af5d0)',
+      fx: ['#35e0ff', '#7af5d0', '#0a7cff', '#c8f7ff'],
+    },
+    forest: {
+      name: 'フォレスト',
+      deco: true,
+      bg: '#06140d',
+      ink: '#effbf2',
+      accent: '#59e08f',
+      swatch: 'linear-gradient(135deg, #38d97a, #0f9d58 60%, #d7ff72)',
+      fx: ['#59e08f', '#d7ff72', '#38d97a', '#f2ffe0'],
+    },
+    sunset: {
+      name: 'サンセット',
+      deco: true,
+      bg: '#1a0b1e',
+      ink: '#fff4ef',
+      accent: '#ff8a3d',
+      swatch: 'linear-gradient(135deg, #ffb03a, #ff5f5f 55%, #c02cd6)',
+      fx: ['#ffb03a', '#ff5f5f', '#ff8a3d', '#ffd6a8'],
+    },
+    midnight: {
+      name: 'ミッドナイト',
+      deco: false,
+      bg: '#0d0f14',
+      ink: '#eef1f7',
+      accent: '#6aa1ff',
+      swatch: 'linear-gradient(135deg, #4d8dff, #8f6bff)',
+      fx: ['#4d8dff', '#8f6bff', '#c7d6ff', '#3ce0c0'],
+    },
+    retro: {
+      name: 'レトロ',
+      deco: true,
+      bg: '#08090a',
+      ink: '#d7ffd0',
+      accent: '#7dff5c',
+      swatch: 'linear-gradient(135deg, #7dff5c, #18d36b)',
+      fx: ['#7dff5c', '#18d36b', '#d7ffd0', '#ffd93d'],
+    },
+    pop: {
+      name: 'ポップ',
+      deco: false,
+      bg: '#fffdf2',
+      ink: '#1d1a12',
+      accent: '#ff3d6e',
+      swatch: 'linear-gradient(135deg, #ff3d6e, #ff9500 70%, #ffd000)',
+      fx: ['#ff3d6e', '#ff9500', '#ffd000', '#3d8bff'],
+    },
+    galaxy: {
+      name: 'ギャラクシー',
+      deco: true,
+      bg: '#070516',
+      ink: '#f2eeff',
+      accent: '#b18cff',
+      swatch: 'linear-gradient(135deg, #a06bff, #3d6bff 60%, #26e7ff)',
+      fx: ['#b18cff', '#26e7ff', '#ffffff', '#7d9bff'],
+    },
+    mint: {
+      name: 'ミント',
+      deco: false,
+      bg: '#f3fbf8',
+      ink: '#10312a',
+      accent: '#0ea883',
+      swatch: 'linear-gradient(135deg, #14b88a, #0a8f7a)',
+      fx: ['#14b88a', '#0a8f7a', '#8ff0d4', '#ffd166'],
+    },
+    royal: {
+      name: 'ロイヤル',
+      deco: true,
+      bg: '#0b1020',
+      ink: '#fdf6e3',
+      accent: '#f0c85a',
+      swatch: 'linear-gradient(135deg, #f5d67a, #c9a13a 60%, #8d6b1f)',
+      fx: ['#f0c85a', '#f5d67a', '#8d6b1f', '#ffffff'],
+    },
+  };
+
+  const THEME_ORDER = [
+    'dopamine',
+    'simple',
+    'sakura',
+    'ocean',
+    'forest',
+    'sunset',
+    'midnight',
+    'retro',
+    'pop',
+    'galaxy',
+    'mint',
+    'royal',
+  ];
+
   const body = document.body;
   const setupScreen = $('setup');
   const gameScreen = $('game');
@@ -33,8 +160,11 @@
   const menuBtn = $('menu-toggle');
   const menu = $('menu');
   const backBtn = $('back-setup');
-  const themeBtn = $('theme-toggle');
   const fullscreenBtn = $('fullscreen');
+  const themeGrid = $('theme-grid');
+  const themeDots = $('menu-theme-dots');
+  const menuThemeName = $('menu-theme-name');
+  const menuInterval = $('menu-interval');
 
   const fx = $('fx');
   const ctx = fx.getContext('2d');
@@ -86,6 +216,27 @@
     return INTERVALS.includes(value) ? value : 2000;
   }
 
+  // ゲーム中でも自動の間隔を変えられるようにする
+  function setIntervalValue(ms) {
+    const value = INTERVALS.includes(ms) ? ms : 2000;
+    state.interval = value;
+    autoIntervalSelect.value = String(value);
+    syncIntervalButtons();
+    saveSettings();
+
+    if (state.auto) {
+      clearTimeout(state.autoTimer);
+      state.autoTimer = 0;
+      if (!state.busy) state.autoTimer = setTimeout(autoStep, state.interval);
+    }
+  }
+
+  function syncIntervalButtons() {
+    for (const btn of menuInterval.querySelectorAll('button[data-ms]')) {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.ms) === state.interval));
+    }
+  }
+
   startInput.addEventListener('input', updatePreview);
   widthInput.addEventListener('input', updatePreview);
   updatePreview();
@@ -99,10 +250,72 @@
   /* ---------- 画面の状態 ---------- */
 
   function setTheme(theme) {
-    state.theme = theme;
-    body.dataset.theme = theme;
-    themeBtn.textContent = theme === 'dopamine' ? 'シンプル表示に切替' : 'ドーパミン表示に切替';
+    const key = THEMES[theme] ? theme : 'dopamine';
+    state.theme = key;
+    body.dataset.theme = key;
+    body.dataset.deco = THEMES[key].deco ? 'on' : 'off';
+
+    const radio = form.querySelector(`input[name="theme"][value="${key}"]`);
+    if (radio) radio.checked = true;
+
+    menuThemeName.textContent = THEMES[key].name;
+    for (const dot of themeDots.children) {
+      dot.setAttribute('aria-pressed', String(dot.dataset.theme === key));
+    }
+
+    clearFx();
     saveSettings();
+  }
+
+  // 設定画面のテーマ一覧と、メニューのテーマ切り替えを作る
+  function buildThemePickers() {
+    const cards = document.createDocumentFragment();
+    const dots = document.createDocumentFragment();
+
+    for (const key of THEME_ORDER) {
+      const theme = THEMES[key];
+
+      const card = document.createElement('label');
+      card.className = 'theme-card';
+      card.style.setProperty('--card-bg', theme.bg);
+      card.style.setProperty('--card-ink', theme.ink);
+      card.style.setProperty('--card-accent', theme.accent);
+
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'theme';
+      input.value = key;
+      input.checked = key === state.theme;
+      input.addEventListener('change', () => {
+        if (input.checked) setTheme(key);
+      });
+
+      const swatch = document.createElement('span');
+      swatch.className = 'theme-swatch';
+      swatch.setAttribute('aria-hidden', 'true');
+      swatch.style.backgroundImage = theme.swatch;
+
+      const name = document.createElement('span');
+      name.className = 'theme-name';
+      name.textContent = theme.name;
+
+      card.append(input, swatch, name);
+      cards.appendChild(card);
+
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'theme-dot';
+      dot.dataset.theme = key;
+      dot.title = theme.name;
+      dot.setAttribute('aria-label', theme.name);
+      dot.setAttribute('aria-pressed', String(key === state.theme));
+      dot.style.backgroundImage = theme.swatch;
+      dot.addEventListener('click', () => setTheme(key));
+      dots.appendChild(dot);
+    }
+
+    themeGrid.replaceChildren(cards);
+    themeDots.replaceChildren(dots);
   }
 
   /* ---------- 設定の保存 ---------- */
@@ -211,6 +424,7 @@
     state.interval =
       progress && INTERVALS.includes(progress.interval) ? progress.interval : readInterval();
     autoIntervalSelect.value = String(state.interval);
+    syncIntervalButtons();
 
     fillPool();
     setAuto(false);
@@ -407,7 +621,8 @@
     boardEl.querySelector(`[data-n="${number}"]`).classList.add('is-done');
     renderRecent();
 
-    if (state.theme === 'dopamine' && !reducedMotion) burst();
+    const confetti = THEMES[state.theme].fx;
+    if (confetti && !reducedMotion) burst(confetti);
     saveProgress();
   }
 
@@ -536,7 +751,6 @@
 
   /* ---------- 紙吹雪 ---------- */
 
-  const COLORS = ['#ff2fb3', '#26e7ff', '#b8ff38', '#ffd93d', '#ff7a3d', '#a06bff'];
   let particles = [];
   let rafId = 0;
 
@@ -550,7 +764,7 @@
   window.addEventListener('resize', sizeFx);
   sizeFx();
 
-  function burst() {
+  function burst(colors) {
     const rect = stage.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
@@ -567,7 +781,7 @@
         rot: Math.random() * Math.PI,
         vr: (Math.random() - 0.5) * 0.34,
         life: 1,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        color: colors[Math.floor(Math.random() * colors.length)],
       });
     }
 
@@ -607,7 +821,12 @@
 
   /* ---------- 操作 ---------- */
 
-  autoIntervalSelect.addEventListener('change', saveSettings);
+  autoIntervalSelect.addEventListener('change', () => setIntervalValue(readInterval()));
+
+  menuInterval.addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-ms]');
+    if (btn) setIntervalValue(Number(btn.dataset.ms));
+  });
 
   resumeBtn.addEventListener('click', () => {
     const saved = loadProgress();
@@ -616,8 +835,7 @@
       return;
     }
 
-    const theme = saved.theme === 'simple' ? 'simple' : 'dopamine';
-    form.querySelector(`input[name="theme"][value="${theme}"]`).checked = true;
+    const theme = THEMES[saved.theme] ? saved.theme : 'dopamine';
     startInput.value = String(saved.start);
     widthInput.value = String(saved.end - saved.start + 1);
     updatePreview();
@@ -671,10 +889,6 @@
     clearFx();
   });
 
-  themeBtn.addEventListener('click', () => {
-    setTheme(state.theme === 'dopamine' ? 'simple' : 'dopamine');
-  });
-
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !menu.hidden) {
       setMenuOpen(false);
@@ -715,15 +929,14 @@
 
   /* ---------- 初期化 ---------- */
 
-  // 前回の範囲とモードを復元
+  buildThemePickers();
+
+  // 前回の範囲とテーマを復元
   const saved = loadSettings();
   if (saved) {
     startInput.value = String(Math.min(9999, Math.max(0, saved.start)));
     widthInput.value = String(Math.min(MAX_CELLS, Math.max(2, saved.width)));
-    if (saved.theme === 'simple' || saved.theme === 'dopamine') {
-      form.querySelector(`input[name="theme"][value="${saved.theme}"]`).checked = true;
-      setTheme(saved.theme);
-    }
+    if (THEMES[saved.theme]) setTheme(saved.theme);
     if (typeof saved.selfStop === 'boolean') setSelfStop(saved.selfStop);
     if (INTERVALS.includes(saved.interval)) {
       autoIntervalSelect.value = String(saved.interval);
@@ -732,6 +945,8 @@
     updatePreview();
   }
 
+  setTheme(state.theme);
+  syncIntervalButtons();
   refreshResume();
 
   syncFullscreenLabel();

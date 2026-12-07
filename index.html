@@ -6,7 +6,7 @@
   <title>ビンゴ・コーラー</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body data-theme="dopamine">
+<body data-theme="dopamine" data-deco="on">
   <canvas id="fx" aria-hidden="true"></canvas>
 
   <main class="app">
@@ -47,19 +47,9 @@
         <p class="range-preview" id="range-preview">1 〜 75（全 75 個）</p>
 
         <fieldset class="modes">
-          <legend>モード</legend>
-          <div class="mode-grid">
-            <label class="mode-card">
-              <input type="radio" name="theme" value="dopamine" checked>
-              <span class="mode-name">ドーパミンモード</span>
-              <span class="mode-desc">ネオン＋ルーレット＋紙吹雪</span>
-            </label>
-            <label class="mode-card">
-              <input type="radio" name="theme" value="simple">
-              <span class="mode-name">シンプルモード</span>
-              <span class="mode-desc">白黒・ルーレットで抽選</span>
-            </label>
-          </div>
+          <legend>テーマ</legend>
+          <div class="theme-grid" id="theme-grid"></div>
+          <p class="field-note">選ぶとその場で反映されます。ゲーム中も右上の「設定」から切り替えできます。</p>
         </fieldset>
 
         <button type="submit" class="cta start-btn">ビンゴをはじめる</button>
@@ -77,11 +67,30 @@
           <div class="menu-wrap">
             <button type="button" id="menu-toggle" class="ghost settings-btn" aria-expanded="false" aria-controls="menu" aria-haspopup="true">設定</button>
             <div id="menu" class="menu" hidden>
-              <p class="menu-title">設定</p>
               <button type="button" id="self-stop" class="menu-item" aria-pressed="false" aria-keyshortcuts="S">自分で止める</button>
-              <button type="button" id="theme-toggle" class="menu-item">シンプル表示に切替</button>
-              <button type="button" id="fullscreen" class="menu-item" aria-keyshortcuts="F">全画面</button>
+
               <div class="menu-sep" aria-hidden="true"></div>
+
+              <p class="menu-title">テーマ</p>
+              <div class="theme-picker">
+                <p class="theme-current" id="menu-theme-name">ドーパミン</p>
+                <div class="theme-dots" id="menu-theme-dots" role="group" aria-label="テーマ"></div>
+              </div>
+
+              <div class="menu-sep" aria-hidden="true"></div>
+
+              <p class="menu-title">自動の間隔</p>
+              <div class="menu-seg" id="menu-interval" role="group" aria-label="自動抽選の間隔">
+                <button type="button" data-ms="1000">1秒</button>
+                <button type="button" data-ms="1500">1.5秒</button>
+                <button type="button" data-ms="2000">2秒</button>
+                <button type="button" data-ms="3000">3秒</button>
+                <button type="button" data-ms="5000">5秒</button>
+              </div>
+
+              <div class="menu-sep" aria-hidden="true"></div>
+
+              <button type="button" id="fullscreen" class="menu-item" aria-keyshortcuts="F">全画面</button>
               <button type="button" id="reset" class="menu-item menu-danger">リセット</button>
               <button type="button" id="back-setup" class="menu-item">設定に戻る</button>
             </div>
