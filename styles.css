@@ -36,15 +36,16 @@ body[data-theme="dopamine"] {
   --panel-border: rgba(255, 255, 255, 0.12);
   --input-bg: rgba(0, 0, 0, 0.35);
   --cell-bg: rgba(255, 255, 255, 0.07);
-  --done-bg: linear-gradient(135deg, #ff2fb3, #a06bff);
+  --done-bg: linear-gradient(135deg, #ff6ec7, #b48cff);
+  --done-ink: #15000f;
   --accent: #ff2fb3;
   --accent-soft: rgba(255, 47, 179, 0.25);
-  --cta-bg: linear-gradient(135deg, #ff2fb3, #b13bff 55%, #26e7ff);
-  --cta-ink: #ffffff;
+  --cta-bg: linear-gradient(135deg, #ff6ec7, #b48cff 55%, #6fe6ff);
+  --cta-ink: #15000f;
   --cta-shadow: 0 12px 34px rgba(255, 47, 179, 0.34);
   --menu-bg: rgba(12, 6, 24, 0.95);
   --danger: #ff7a7a;
-  --num-grad: linear-gradient(170deg, #ffffff 8%, #ffe9fa 48%, #ff7ad4 84%, #ff2fb3 100%);
+  --num-grad: linear-gradient(170deg, #ffffff 8%, #ffe9fa 48%, #ffb3e6 84%, #ff6ec7 100%);
   --title-grad: linear-gradient(100deg, #ffffff 8%, #ffd6f4 38%, #ff2fb3 66%, #26e7ff 100%);
   --num-glow: drop-shadow(0 0 18px rgba(255, 47, 179, 0.5)) drop-shadow(0 0 44px rgba(38, 231, 255, 0.2));
   --swirl: conic-gradient(
@@ -86,17 +87,18 @@ body[data-theme="simple"] {
 body[data-theme="sakura"] {
   --bg: #fff7fa;
   --ink: #3a1f2b;
-  --muted: #8b6273;
+  --muted: #6d4655;
   --panel: #ffffff;
   --panel-border: #f0d6e0;
   --input-bg: #ffffff;
   --cell-bg: #fbe7ef;
-  --done-bg: linear-gradient(135deg, #ff5c9d, #e1347c);
-  --accent: #e1347c;
-  --accent-soft: rgba(225, 52, 124, 0.16);
-  --cta-bg: linear-gradient(135deg, #ff7cb1, #e1347c);
+  --done-bg: linear-gradient(135deg, #cc1a6b, #a81554);
+  --done-ink: #ffffff;
+  --accent: #c31a68;
+  --accent-soft: rgba(195, 26, 104, 0.16);
+  --cta-bg: linear-gradient(135deg, #cc1a6b, #a81554);
   --cta-ink: #ffffff;
-  --cta-shadow: 0 12px 30px rgba(225, 52, 124, 0.26);
+  --cta-shadow: 0 12px 30px rgba(195, 26, 104, 0.26);
   --menu-bg: #ffffff;
   --danger: #b42323;
   background-image:
@@ -114,15 +116,16 @@ body[data-theme="ocean"] {
   --panel-border: rgba(150, 220, 255, 0.18);
   --input-bg: rgba(0, 0, 0, 0.35);
   --cell-bg: rgba(120, 220, 255, 0.1);
-  --done-bg: linear-gradient(135deg, #35e0ff, #0a7cff);
+  --done-bg: linear-gradient(135deg, #5ce1ff, #79f3d4);
+  --done-ink: #04212b;
   --accent: #35e0ff;
   --accent-soft: rgba(53, 224, 255, 0.22);
-  --cta-bg: linear-gradient(135deg, #35e0ff, #0a7cff 60%, #7af5d0);
-  --cta-ink: #032430;
+  --cta-bg: linear-gradient(135deg, #5ce1ff, #79f3d4 60%, #7fb2ff);
+  --cta-ink: #04212b;
   --cta-shadow: 0 12px 32px rgba(0, 180, 255, 0.3);
   --menu-bg: rgba(4, 18, 27, 0.96);
   --danger: #ff9b9b;
-  --num-grad: linear-gradient(170deg, #ffffff 6%, #d8f8ff 40%, #35e0ff 78%, #0a7cff 100%);
+  --num-grad: linear-gradient(170deg, #ffffff 6%, #d8f8ff 40%, #35e0ff 78%, #7af5d0 100%);
   --title-grad: linear-gradient(100deg, #ffffff 8%, #d8f8ff 34%, #35e0ff 66%, #7af5d0 100%);
   --num-glow: drop-shadow(0 0 18px rgba(0, 212, 255, 0.45)) drop-shadow(0 0 44px rgba(10, 124, 255, 0.25));
   --swirl: conic-gradient(
@@ -151,11 +154,12 @@ body[data-theme="forest"] {
   --panel-border: rgba(160, 255, 190, 0.16);
   --input-bg: rgba(0, 0, 0, 0.35);
   --cell-bg: rgba(120, 255, 170, 0.1);
-  --done-bg: linear-gradient(135deg, #38d97a, #0f9d58);
+  --done-bg: linear-gradient(135deg, #6df0a4, #59e08f);
+  --done-ink: #05251a;
   --accent: #59e08f;
   --accent-soft: rgba(89, 224, 143, 0.22);
-  --cta-bg: linear-gradient(135deg, #38d97a, #0f9d58 60%, #d7ff72);
-  --cta-ink: #04231a;
+  --cta-bg: linear-gradient(135deg, #6df0a4, #b7ff86);
+  --cta-ink: #05251a;
   --cta-shadow: 0 12px 32px rgba(56, 217, 122, 0.28);
   --menu-bg: rgba(6, 20, 13, 0.96);
   --danger: #ffb08f;
@@ -188,15 +192,16 @@ body[data-theme="sunset"] {
   --panel-border: rgba(255, 180, 140, 0.18);
   --input-bg: rgba(0, 0, 0, 0.32);
   --cell-bg: rgba(255, 160, 90, 0.11);
-  --done-bg: linear-gradient(135deg, #ffb03a, #ff3d7f);
+  --done-bg: linear-gradient(135deg, #ffb066, #ff8fae);
+  --done-ink: #2a0a10;
   --accent: #ff8a3d;
   --accent-soft: rgba(255, 138, 61, 0.22);
-  --cta-bg: linear-gradient(135deg, #ffb03a, #ff5f5f 55%, #c02cd6);
-  --cta-ink: #2a0b12;
+  --cta-bg: linear-gradient(135deg, #ffb066, #ff8fae);
+  --cta-ink: #2a0a10;
   --cta-shadow: 0 12px 32px rgba(255, 95, 95, 0.3);
   --menu-bg: rgba(26, 11, 30, 0.96);
   --danger: #ff9b9b;
-  --num-grad: linear-gradient(170deg, #fff6ea 6%, #ffd9b8 38%, #ff8a3d 72%, #ff3d7f 100%);
+  --num-grad: linear-gradient(170deg, #fff6ea 6%, #ffd9b8 38%, #ffb066 72%, #ffa94f 100%);
   --title-grad: linear-gradient(100deg, #ffffff 8%, #ffe6cf 32%, #ff8a3d 62%, #ff3d7f 100%);
   --num-glow: drop-shadow(0 0 18px rgba(255, 138, 61, 0.5)) drop-shadow(0 0 44px rgba(255, 61, 127, 0.25));
   --swirl: conic-gradient(
@@ -225,11 +230,12 @@ body[data-theme="midnight"] {
   --panel-border: #262c38;
   --input-bg: #10141b;
   --cell-bg: #1b202b;
-  --done-bg: linear-gradient(135deg, #4d8dff, #8f6bff);
+  --done-bg: linear-gradient(135deg, #a8c6ff, #c8b6ff);
+  --done-ink: #0a1020;
   --accent: #6aa1ff;
   --accent-soft: rgba(106, 161, 255, 0.2);
-  --cta-bg: linear-gradient(135deg, #4d8dff, #8f6bff);
-  --cta-ink: #ffffff;
+  --cta-bg: linear-gradient(135deg, #a8c6ff, #c8b6ff);
+  --cta-ink: #0a1020;
   --cta-shadow: 0 12px 30px rgba(77, 141, 255, 0.26);
   --menu-bg: #12161e;
   --danger: #ff8f8f;
@@ -290,10 +296,11 @@ body[data-theme="pop"] {
   --panel-border: #ffe9a8;
   --input-bg: #ffffff;
   --cell-bg: #fff3c4;
-  --done-bg: linear-gradient(135deg, #ff5d5d, #ff9500);
-  --accent: #ff3d6e;
-  --accent-soft: rgba(255, 61, 110, 0.16);
-  --cta-bg: linear-gradient(135deg, #ff3d6e, #ff9500 70%, #ffc400);
+  --done-bg: linear-gradient(135deg, #d4003a, #b84400);
+  --done-ink: #ffffff;
+  --accent: #c9154a;
+  --accent-soft: rgba(201, 21, 74, 0.16);
+  --cta-bg: linear-gradient(135deg, #d4003a, #b84400);
   --cta-ink: #ffffff;
   --cta-shadow: 0 12px 30px rgba(255, 120, 60, 0.28);
   --menu-bg: #fffdf2;
@@ -313,15 +320,16 @@ body[data-theme="galaxy"] {
   --panel-border: rgba(170, 150, 255, 0.2);
   --input-bg: rgba(0, 0, 0, 0.35);
   --cell-bg: rgba(150, 130, 255, 0.1);
-  --done-bg: linear-gradient(135deg, #a06bff, #3d6bff);
+  --done-bg: linear-gradient(135deg, #c7a8ff, #9fc4ff);
+  --done-ink: #0a0420;
   --accent: #b18cff;
   --accent-soft: rgba(177, 140, 255, 0.22);
-  --cta-bg: linear-gradient(135deg, #a06bff, #6a3dff 55%, #26e7ff);
-  --cta-ink: #ffffff;
+  --cta-bg: linear-gradient(135deg, #c7a8ff, #9fc4ff 55%, #8ff0ff);
+  --cta-ink: #0a0420;
   --cta-shadow: 0 12px 34px rgba(140, 90, 255, 0.32);
   --menu-bg: rgba(7, 5, 22, 0.96);
   --danger: #ff9b9b;
-  --num-grad: linear-gradient(170deg, #ffffff 6%, #efe6ff 40%, #b18cff 76%, #26e7ff 100%);
+  --num-grad: linear-gradient(170deg, #ffffff 6%, #efe6ff 40%, #c7a8ff 76%, #26e7ff 100%);
   --title-grad: linear-gradient(100deg, #ffffff 8%, #e6dcff 34%, #b18cff 64%, #26e7ff 100%);
   --num-glow: drop-shadow(0 0 18px rgba(177, 140, 255, 0.5)) drop-shadow(0 0 44px rgba(38, 231, 255, 0.2));
   --swirl: conic-gradient(
@@ -350,15 +358,16 @@ body[data-theme="galaxy"] {
 body[data-theme="mint"] {
   --bg: #f3fbf8;
   --ink: #10312a;
-  --muted: #5d837a;
+  --muted: #40625a;
   --panel: #ffffff;
   --panel-border: #cfe9e0;
   --input-bg: #ffffff;
   --cell-bg: #e3f6ef;
-  --done-bg: linear-gradient(135deg, #14b88a, #0a8f7a);
-  --accent: #0ea883;
-  --accent-soft: rgba(14, 168, 131, 0.16);
-  --cta-bg: linear-gradient(135deg, #14b88a, #0a8f7a);
+  --done-bg: linear-gradient(135deg, #0a7a5f, #065c47);
+  --done-ink: #ffffff;
+  --accent: #0a7a5f;
+  --accent-soft: rgba(10, 122, 95, 0.16);
+  --cta-bg: linear-gradient(135deg, #0a7a5f, #065c47);
   --cta-ink: #ffffff;
   --cta-shadow: 0 12px 30px rgba(14, 168, 131, 0.24);
   --menu-bg: #ffffff;
@@ -382,12 +391,12 @@ body[data-theme="royal"] {
   --done-ink: #1b1206;
   --accent: #f0c85a;
   --accent-soft: rgba(240, 200, 120, 0.22);
-  --cta-bg: linear-gradient(135deg, #f5d67a, #c9a13a 60%, #8d6b1f);
+  --cta-bg: linear-gradient(135deg, #ffe08a, #e8bd52);
   --cta-ink: #211603;
   --cta-shadow: 0 12px 32px rgba(240, 200, 90, 0.28);
   --menu-bg: rgba(11, 16, 32, 0.96);
   --danger: #ff9b9b;
-  --num-grad: linear-gradient(170deg, #fffdf4 6%, #fdf6e3 42%, #f0c85a 78%, #c9a13a 100%);
+  --num-grad: linear-gradient(170deg, #fffdf4 6%, #fdf6e3 42%, #f0c85a 78%, #f0c85a 100%);
   --title-grad: linear-gradient(100deg, #ffffff 8%, #fdf6e3 36%, #f0c85a 68%, #c9a13a 100%);
   --num-glow: drop-shadow(0 0 18px rgba(240, 200, 90, 0.45)) drop-shadow(0 0 44px rgba(240, 200, 90, 0.16));
   --swirl: conic-gradient(
@@ -936,9 +945,9 @@ button:focus-visible {
 }
 
 .menu-seg button[aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--cta-ink);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
 }
 
 /* ===== stage ===== */
