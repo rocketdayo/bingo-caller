@@ -8,6 +8,8 @@
 </head>
 <body data-theme="dopamine" data-deco="on">
   <canvas id="fx" aria-hidden="true"></canvas>
+  <canvas id="machine" class="machine-canvas" aria-hidden="true"></canvas>
+  <p id="machine-hint" class="machine-hint" aria-live="polite"></p>
 
   <div id="update" class="update" role="status" hidden>
     <span class="update-text">新しいバージョンがあります</span>
@@ -101,8 +103,7 @@
         </div>
       </header>
 
-      <div class="stage" id="stage" data-view="result">
-        <canvas id="machine" class="machine-canvas" aria-hidden="true"></canvas>
+      <div class="stage" id="stage">
         <div class="reel" id="reel"><span id="current-number">?</span></div>
         <p class="stage-hint" id="stage-hint">ボタンかスペースキーで抽選</p>
       </div>

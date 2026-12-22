@@ -149,6 +149,7 @@
 
   const stage = $('stage');
   const machineCanvas = $('machine');
+  const machineHint = $('machine-hint');
   const reel = $('reel');
   const currentNumberEl = $('current-number');
   const stageHint = $('stage-hint');
@@ -474,14 +475,10 @@
 
     ensureMachine();
     if (machine) {
-      machine.resize(stage.clientWidth, stage.clientHeight);
-      if (state.drawn.length) {
-        machine.setBalls(state.pool.length);
-        stage.dataset.view = 'result';
-      } else {
-        showIdleMachine();
-      }
+      machine.resize(window.innerWidth, window.innerHeight);
+      machine.setBalls(state.pool.length);
     }
+    closeMachine();
   }
 
   function renderBoard() {
@@ -551,25 +548,19 @@
     machine = window.BingoMachine.create(machineCanvas);
     if (!machine) return null;
     body.classList.add('has-3d');
-    machine.resize(stage.clientWidth, stage.clientHeight);
+    machine.resize(window.innerWidth, window.innerHeight);
     machine.setPalette(machinePalette());
     return machine;
   }
 
-  function setStageView(view) {
-    stage.dataset.view = machine ? view : 'result';
+  // 抽選の間だけ、3Dの抽選機を画面いっぱいに出す
+  function openMachine(hint) {
+    body.classList.add('machine-open');
+    machineHint.textContent = hint || '';
   }
 
-  // 抽選前の待機画面（ドラムの中に球が入っている）
-  function showIdleMachine() {
-    if (!machine) {
-      setStageView('result');
-      return;
-    }
-    stage.dataset.view = 'machine';
-    machine.setBalls(state.pool.length);
-    machine.resetView();
-    machine.showIdle();
+  function closeMachine() {
+    body.classList.remove('machine-open', 'is-cancelable');
   }
 
   /* ---------- 抽選 ---------- */
@@ -583,11 +574,7 @@
     reel.classList.remove('spinning');
     if (machine) {
       machine.cancel();
-      if (state.drawn.length) {
-        setStageView('result');
-      } else if (!gameScreen.hidden) {
-        showIdleMachine();
-      }
+      closeMachine();
     }
     updateStatus();
   }
@@ -608,12 +595,14 @@
     updateStatus();
     stageHint.textContent = state.selfStop ? '回転中… もう一度押すと止まります' : '回転中…';
 
-    // 3Dの抽選機があるときは、回す → 球が出る → 寄る → 結果表示 の順で進める
+    // 3Dの抽選機があるときは、画面いっぱいで 回す → 球が出る → 寄る、のあと
+    // 結果をステージに表示する
     if (machine) {
-      stage.dataset.view = 'machine';
       reel.classList.remove('spinning', 'bang');
       machine.setBalls(state.pool.length);
       machine.resetView();
+      if (state.selfStop) body.classList.add('is-cancelable');
+      openMachine(state.selfStop ? '回転中… クリックかスペースキーで止まります' : '回転中…');
       machine.showIdle();
 
       const spinResult = await machine.spin({
@@ -629,10 +618,11 @@
 
       // 止まった瞬間に当選番号を決めて、球を出す
       state.spinning = false;
+      body.classList.remove('is-cancelable');
       const target = pickNumber();
       machine.setTarget(target, THEMES[state.theme].accent);
       updateStatus();
-      stageHint.textContent = '球が出ます…';
+      machineHint.textContent = '球が出ます…';
 
       const released = await machine.release({
         duration: state.auto ? 620 : 480,
@@ -645,7 +635,7 @@
 
       state.busy = false;
       state.spinning = false;
-      stage.dataset.view = 'result';
+      closeMachine();
       machine.setBalls(state.pool.length);
       commit(target);
       updateStatus();
@@ -818,7 +808,7 @@
 
   /* ---------- 更新 ---------- */
 
-  const APP_VERSION = '2026.12.22';
+  const APP_VERSION = '2026.12.23';
   const UPDATE_DISMISSED_KEY = 'bingo-caller-update-dismissed';
   const UPDATE_RESUME_KEY = 'bingo-caller-resume';
 
@@ -930,7 +920,7 @@
     updateStatus();
     saveProgress();
     clearFx();
-    if (machine) showIdleMachine();
+    closeMachine();
   }
 
   /* ---------- 紙吹雪 ---------- */
@@ -1045,7 +1035,12 @@
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
   window.addEventListener('resize', () => {
-    if (machine && !gameScreen.hidden) machine.resize(stage.clientWidth, stage.clientHeight);
+    if (machine) machine.resize(window.innerWidth, window.innerHeight);
+  });
+
+  // 自分で止めるモード中は、画面のどこを押しても止まる
+  machineCanvas.addEventListener('click', () => {
+    if (state.spinning && state.selfStop) draw();
   });
 
   updateApply.addEventListener('click', applyUpdate);
@@ -1087,6 +1082,7 @@
     refreshResume();
     clearFx();
     if (machine) machine.cancel();
+    closeMachine();
   });
 
   document.addEventListener('keydown', (event) => {

@@ -1079,25 +1079,53 @@ body[data-deco="on"] .stage::before {
   }
 }
 
+/* 3Dの抽選機は画面いっぱいに出し、結果はステージに戻して表示する */
 .machine-canvas {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 60;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.16s ease, visibility 0s linear 0.16s;
+  background:
+    radial-gradient(60% 58% at 50% 46%, var(--accent-soft), transparent 72%),
+    var(--bg);
+}
+
+body.machine-open .machine-canvas {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.16s ease;
+}
+
+body.machine-open.is-cancelable .machine-canvas {
+  cursor: pointer;
+}
+
+.machine-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 20px;
+  z-index: 61;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.18s ease;
-  background: radial-gradient(58% 56% at 50% 46%, var(--accent-soft), transparent 72%);
+  transition: opacity 0.16s ease;
 }
 
-body.has-3d .stage[data-view="machine"] .machine-canvas {
+body.machine-open .machine-hint {
   opacity: 1;
-}
-
-body.has-3d .stage[data-view="machine"] .reel {
-  visibility: hidden;
 }
 
 .reel {
