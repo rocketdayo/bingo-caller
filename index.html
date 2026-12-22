@@ -101,7 +101,8 @@
         </div>
       </header>
 
-      <div class="stage" id="stage">
+      <div class="stage" id="stage" data-view="result">
+        <canvas id="machine" class="machine-canvas" aria-hidden="true"></canvas>
         <div class="reel" id="reel"><span id="current-number">?</span></div>
         <p class="stage-hint" id="stage-hint">ボタンかスペースキーで抽選</p>
       </div>
@@ -125,6 +126,8 @@
     </section>
   </main>
 
+  <script src="vendor/three.min.js"></script>
+  <script src="machine.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

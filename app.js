@@ -148,6 +148,7 @@
   const resumeCount = $('resume-count');
 
   const stage = $('stage');
+  const machineCanvas = $('machine');
   const reel = $('reel');
   const currentNumberEl = $('current-number');
   const stageHint = $('stage-hint');
@@ -199,6 +200,7 @@
 
   let hintTimer = 0;
   let stopRequested = false;
+  let machine = null;
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -276,6 +278,7 @@
 
     clearFx();
     saveSettings();
+    syncMachinePalette();
   }
 
   const toRgba = (hex, alpha) => {
@@ -468,6 +471,17 @@
     gameScreen.hidden = false;
     body.dataset.screen = 'game';
     pillsEl.appendChild(updateBar);
+
+    ensureMachine();
+    if (machine) {
+      machine.resize(stage.clientWidth, stage.clientHeight);
+      if (state.drawn.length) {
+        machine.setBalls(state.pool.length);
+        stage.dataset.view = 'result';
+      } else {
+        showIdleMachine();
+      }
+    }
   }
 
   function renderBoard() {
@@ -520,6 +534,44 @@
     }, 2200);
   }
 
+  /* ---------- 3Dの抽選機 ---------- */
+
+  function machinePalette() {
+    const theme = THEMES[state.theme] || THEMES.dopamine;
+    return { accent: theme.accent, light: !!theme.light };
+  }
+
+  function syncMachinePalette() {
+    if (machine) machine.setPalette(machinePalette());
+  }
+
+  function ensureMachine() {
+    if (machine) return machine;
+    if (reducedMotion || !window.BingoMachine) return null;
+    machine = window.BingoMachine.create(machineCanvas);
+    if (!machine) return null;
+    body.classList.add('has-3d');
+    machine.resize(stage.clientWidth, stage.clientHeight);
+    machine.setPalette(machinePalette());
+    return machine;
+  }
+
+  function setStageView(view) {
+    stage.dataset.view = machine ? view : 'result';
+  }
+
+  // 抽選前の待機画面（ドラムの中に球が入っている）
+  function showIdleMachine() {
+    if (!machine) {
+      setStageView('result');
+      return;
+    }
+    stage.dataset.view = 'machine';
+    machine.setBalls(state.pool.length);
+    machine.resetView();
+    machine.showIdle();
+  }
+
   /* ---------- 抽選 ---------- */
 
   const pickNumber = () => state.pool[Math.floor(Math.random() * state.pool.length)];
@@ -529,6 +581,14 @@
     state.spinning = false;
     stopRequested = false;
     reel.classList.remove('spinning');
+    if (machine) {
+      machine.cancel();
+      if (state.drawn.length) {
+        setStageView('result');
+      } else if (!gameScreen.hidden) {
+        showIdleMachine();
+      }
+    }
     updateStatus();
   }
 
@@ -546,7 +606,51 @@
     state.spinning = true;
     stopRequested = false;
     updateStatus();
-    stageHint.textContent = '回転中…';
+    stageHint.textContent = state.selfStop ? '回転中… もう一度押すと止まります' : '回転中…';
+
+    // 3Dの抽選機があるときは、回す → 球が出る → 寄る → 結果表示 の順で進める
+    if (machine) {
+      stage.dataset.view = 'machine';
+      reel.classList.remove('spinning', 'bang');
+      machine.setBalls(state.pool.length);
+      machine.resetView();
+      machine.showIdle();
+
+      const spinResult = await machine.spin({
+        duration: state.auto ? 950 : 700,
+        manual: state.selfStop,
+        isCancelled: () => runId !== state.runId,
+        shouldStop: () => stopRequested,
+      });
+      if (spinResult !== 'ok' || runId !== state.runId) {
+        abortSpin();
+        return;
+      }
+
+      // 止まった瞬間に当選番号を決めて、球を出す
+      state.spinning = false;
+      const target = pickNumber();
+      machine.setTarget(target, THEMES[state.theme].accent);
+      updateStatus();
+      stageHint.textContent = '球が出ます…';
+
+      const released = await machine.release({
+        duration: state.auto ? 620 : 480,
+        isCancelled: () => runId !== state.runId,
+      });
+      if (released !== 'ok' || runId !== state.runId) {
+        abortSpin();
+        return;
+      }
+
+      state.busy = false;
+      state.spinning = false;
+      stage.dataset.view = 'result';
+      machine.setBalls(state.pool.length);
+      commit(target);
+      updateStatus();
+      return;
+    }
 
     let target = pickNumber();
 
@@ -643,6 +747,7 @@
 
     const confetti = THEMES[state.theme].fx;
     if (confetti && !reducedMotion) burst(confetti);
+    if (machine) machine.setBalls(state.pool.length);
     saveProgress();
   }
 
@@ -663,6 +768,7 @@
 
     renderRecent();
     updateStatus();
+    if (machine) machine.setBalls(state.pool.length);
     saveProgress();
     flashHint(`${number} を戻しました`);
   }
@@ -686,6 +792,7 @@
     boardEl.querySelector(`[data-n="${number}"]`).classList.add('is-done');
     renderRecent();
     updateStatus();
+    if (machine) machine.setBalls(state.pool.length);
     saveProgress();
     flashHint(`${number} を出し直しました`);
   }
@@ -711,7 +818,7 @@
 
   /* ---------- 更新 ---------- */
 
-  const APP_VERSION = '2026.12.07';
+  const APP_VERSION = '2026.12.22';
   const UPDATE_DISMISSED_KEY = 'bingo-caller-update-dismissed';
   const UPDATE_RESUME_KEY = 'bingo-caller-resume';
 
@@ -806,6 +913,7 @@
 
   function resetGame() {
     setAuto(false);
+    if (machine) machine.cancel();
     state.busy = false;
     state.spinning = false;
     stopRequested = false;
@@ -822,6 +930,7 @@
     updateStatus();
     saveProgress();
     clearFx();
+    if (machine) showIdleMachine();
   }
 
   /* ---------- 紙吹雪 ---------- */
@@ -935,6 +1044,9 @@
   });
   fullscreenBtn.addEventListener('click', toggleFullscreen);
   document.addEventListener('fullscreenchange', syncFullscreenLabel);
+  window.addEventListener('resize', () => {
+    if (machine && !gameScreen.hidden) machine.resize(stage.clientWidth, stage.clientHeight);
+  });
 
   updateApply.addEventListener('click', applyUpdate);
   updateItem.addEventListener('click', applyUpdate);
@@ -974,6 +1086,7 @@
     updatePreview();
     refreshResume();
     clearFx();
+    if (machine) machine.cancel();
   });
 
   document.addEventListener('keydown', (event) => {
