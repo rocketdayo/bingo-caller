@@ -16,7 +16,7 @@
   const FOV = 30;
   const TAN_HALF = Math.tan((FOV * Math.PI) / 360);
   const WIDE_DIR = new THREE.Vector3(0.24, 0.15, 1).normalize();
-  const ZOOM_DIR = new THREE.Vector3(-0.13, 0.17, 1).normalize();
+  const ZOOM_DIR = new THREE.Vector3(-0.04, 0.52, 1).normalize();
   const WIDE_TARGET = new THREE.Vector3(0, -0.08, 0);
   const IDENTITY = new THREE.Quaternion();
 
@@ -1042,6 +1042,7 @@
     const camLook = new THREE.Vector3();
     const restPoint = new THREE.Vector3(0, DISH_Y + 0.012 + ballR, DISH_Z);
     let cameraBlend = 0;
+    let zoomPush = 0;
 
     function restY() {
       return DISH_Y + 0.012 + ballR;
@@ -1054,7 +1055,7 @@
       const dist = Math.max(halfH / TAN_HALF, halfW / (TAN_HALF * aspect)) * 1.02;
       widePos.copy(WIDE_DIR).multiplyScalar(dist).add(WIDE_TARGET);
       restPoint.set(0, restY(), DISH_Z);
-      const zoomDist = Math.max(0.42, (ballR / 0.41) / TAN_HALF);
+      const zoomDist = Math.max(0.42, (ballR / 0.38) / TAN_HALF) * (1 - 0.06 * smooth(zoomPush));
       zoomPos.copy(ZOOM_DIR).multiplyScalar(zoomDist).add(restPoint);
 
       const k = easeInOutCubic(clamp(cameraBlend, 0, 1));
@@ -1087,6 +1088,7 @@
 
     let releaseT = 0;
     let releaseDur = 0.6;
+    let holdDur = 0;
     let releaseCurve = null;
     const rollQuat = new THREE.Quaternion();
     const tmpEuler = new THREE.Euler();
@@ -1180,23 +1182,29 @@
         const a = anim;
         releaseT += dt;
         const p = clamp(releaseT / releaseDur, 0, 1);
+        const q = holdDur > 0 ? clamp((releaseT - releaseDur) / holdDur, 0, 1) : 1;
         simulate(dt);
 
         // 扉
-        const open = p < 0.16 ? easeOutCubic(p / 0.16) : p < 0.66 ? 1 : p < 0.86 ? 1 - smooth((p - 0.66) / 0.2) : 0;
+        const open = p < 0.16 ? easeOutCubic(p / 0.16) : p < 0.64 ? 1 : p < 0.86 ? 1 - smooth((p - 0.64) / 0.22) : 0;
         door.rotation.x = -2.05 * open;
 
-        // 球の動き
-        const u = clamp((p - 0.08) / 0.72, 0, 1);
+        // 球の動き（出口から受け皿まで）
+        const u = clamp((p - 0.08) / 0.6, 0, 1);
         const ue = smooth(u);
         if (releaseCurve) {
           winner.position.copy(releaseCurve.getPoint(ue));
         }
-        const zoomK = easeInOutCubic(clamp((p - 0.62) / 0.38, 0, 1));
+        // カメラを球に寄せる（球が落ち着く前から始めて、ゆっくり寄りきる）
+        const zoomK = easeInOutCubic(clamp((p - 0.4) / 0.6, 0, 1));
         tmpEuler.set(17 * ue, 0, 4.5 * ue);
         rollQuat.setFromEuler(tmpEuler);
         winner.quaternion.copy(rollQuat).slerp(IDENTITY, zoomK);
         cameraBlend = zoomK;
+
+        // 寄りきったあとは、番号がよく見えるように少しだけさらに寄る
+        const qE = easeOutCubic(q);
+        zoomPush = p >= 1 ? qE : 0;
 
         // 残りの球も落ち着かせる
         syncInstances();
@@ -1205,10 +1213,11 @@
           cancel();
           return false;
         }
-        if (p >= 1) {
+        if (releaseT >= releaseDur + holdDur) {
           winner.position.set(0, restY(), DISH_Z);
           winner.quaternion.identity();
           cameraBlend = 1;
+          zoomPush = 1;
           mode = 'idle';
           const r = a.resolve;
           anim = null;
@@ -1232,6 +1241,7 @@
         door.rotation.x = 0;
         winner.visible = false;
         cameraBlend = 0;
+        zoomPush = 0;
         mode = 'spin';
         spinDur = Math.max(0.35, duration / 1000);
         if (!manual) {
@@ -1255,7 +1265,8 @@
       winner.scale.setScalar(ballR);
     }
 
-    function release({ duration = 600, isCancelled }) {
+    // 球を出して寄せる時間（duration）と、寄った球を見せる時間（hold）
+    function release({ duration = 600, hold = 600, isCancelled }) {
       return new Promise((resolve) => {
         // 出口に一番近い球を1つ取り出して、当たり球にする
         let idx = -1;
@@ -1289,8 +1300,10 @@
         winner.quaternion.identity();
         releaseT = 0;
         releaseDur = Math.max(0.3, duration / 1000);
+        holdDur = Math.max(0, hold / 1000);
         physAcc = 0;
         cameraBlend = 0;
+        zoomPush = 0;
         mode = 'release';
         anim = { type: 'release', resolve, isCancelled };
         startLoop();
@@ -1312,6 +1325,7 @@
       door.rotation.x = 0;
       winner.visible = false;
       cameraBlend = 0;
+      zoomPush = 0;
       releaseCurve = null;
       if (pending && pending.resolve) pending.resolve('cancelled');
     }
@@ -1331,6 +1345,7 @@
       door.rotation.x = 0;
       winner.visible = false;
       cameraBlend = 0;
+      zoomPush = 0;
       releaseT = 0;
       releaseCurve = null;
     }

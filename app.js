@@ -625,7 +625,8 @@
       machineHint.textContent = '球が出ます…';
 
       const released = await machine.release({
-        duration: state.auto ? 620 : 480,
+        duration: state.auto ? 900 : 950,
+        hold: state.auto ? 750 : 1100,
         isCancelled: () => runId !== state.runId,
       });
       if (released !== 'ok' || runId !== state.runId) {
@@ -808,7 +809,7 @@
 
   /* ---------- 更新 ---------- */
 
-  const APP_VERSION = '2026.12.23';
+  const APP_VERSION = '2026.12.24';
   const UPDATE_DISMISSED_KEY = 'bingo-caller-update-dismissed';
   const UPDATE_RESUME_KEY = 'bingo-caller-resume';
 
